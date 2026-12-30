@@ -72,6 +72,7 @@ async function searchVtex(store, query) {
       const sku = prod?.items?.[0];
       const offer = sku?.sellers?.[0]?.commertialOffer;
       // En Jumbo, Disco y Vea PriceWithoutDiscount viene siempre en pesos
+      const isAvailable = offer?.IsAvailable !== false && (offer?.AvailableQuantity ?? 0) > 0;
       const rawPrice = offer?.Price || offer?.PriceWithoutDiscount || 0;
       const price = rawPrice > 0 ? Math.round(rawPrice) : null;
       if (!price) return null;
@@ -87,7 +88,7 @@ async function searchVtex(store, query) {
         unitPrice: unitInfo.unitPrice,
         unitLabel: unitInfo.unitLabel,
         amountLabel: unitInfo.amountLabel,
-        available: offer?.IsAvailable !== false && (offer?.AvailableQuantity ?? 1) > 0,
+        available: isAvailable,
         link: prod.link || store.baseUrl
       };
     }).filter(Boolean);
@@ -124,6 +125,12 @@ async function searchCoto(query) {
       const storePrice = d?.[`precio_lista_${storeId}`] ?? d?.price ?? d?.listPrice ?? null;
       const price = Number(storePrice) > 0 ? Math.round(Number(storePrice)) : null;
       if (!price) return null;
+      const stockField = d?.[`stock_${storeId}`];
+      const isAvailable =
+        d.in_stock !== false &&
+        d.available !== false &&
+        d.is_available !== false &&
+        (stockField === undefined || Number(stockField) > 0);
       const pName = entry.value || d.name || query;
       const unitInfo = extractUnitInfo(pName, price);
       return {
@@ -136,7 +143,7 @@ async function searchCoto(query) {
         unitPrice: unitInfo.unitPrice,
         unitLabel: unitInfo.unitLabel,
         amountLabel: unitInfo.amountLabel,
-        available: true,
+        available: isAvailable,
         link: d.url ? `https://www.cotodigital.com.ar${d.url}` : 'https://www.cotodigital.com.ar'
       };
     }).filter(Boolean);
@@ -150,6 +157,7 @@ async function searchCoto(query) {
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   const q = String(req.query.q || '').trim();
+  const onlyInStock = String(req.query.inStock ?? '1') !== '0';
   if (!q) {
     return res.status(400).json({ error: 'Pasá el parámetro ?q=producto' });
   }
@@ -168,13 +176,16 @@ export default async function handler(req, res) {
   const groupMap = new Map();
 
   results.forEach(resStore => {
-    const first = resStore.items[0] || null;
+    const visibleItems = onlyInStock
+      ? resStore.items.filter(it => it.available)
+      : resStore.items;
+    const first = visibleItems[0] || null;
     prices[resStore.key] = first?.price ?? null;
     matches[resStore.key] = first;
     if (resStore.error) notes[resStore.key] = resStore.error;
     if (resStore.note) notes[resStore.key] = resStore.note;
 
-    resStore.items.forEach(it => {
+    visibleItems.forEach(it => {
       const groupId = it.ean ? `ean:${it.ean}` : `name:${normalizeNameKey(it.name)}`;
       if (!groupMap.has(groupId)) {
         groupMap.set(groupId, {
