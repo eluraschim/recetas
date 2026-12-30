@@ -6,6 +6,13 @@
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method === 'GET') {
+    return res.status(200).json({
+      ok: true,
+      hasApiKey: Boolean(process.env.GEMINI_API_KEY),
+      model: 'gemini-2.5-flash'
+    });
+  }
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido. Usá POST.' });
   }
@@ -134,8 +141,14 @@ Respondé SOLO en JSON válido con esta estructura exacta:
     }
 
     const data = await geminiRes.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const parsed = JSON.parse(rawText);
+    const rawText = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+    const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    let parsed = {};
+    try {
+      parsed = JSON.parse(cleaned || '{}');
+    } catch {
+      parsed = { reply: rawText || 'No pude interpretar la respuesta de Gemini. Probá reformular tu mensaje.', mealPlan: null, newRecipes: [] };
+    }
 
     return res.status(200).json({
       reply: parsed.reply || '¡Listo! Revisá la propuesta del plan y avisame si querés ajustar algo.',
