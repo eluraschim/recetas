@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       hasApiKey: Boolean(process.env.GEMINI_API_KEY),
-      model: 'gemini-2.5-flash'
+      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'
     });
   }
   if (req.method !== 'POST') {
@@ -120,7 +120,7 @@ Respondé SOLO en JSON válido con esta estructura exacta:
     });
 
     const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
