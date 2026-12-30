@@ -1,0 +1,10 @@
+{
+  "name": "buen-plato",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Planificador familiar de comidas, Chef IA con Gemini y comparador de supermercados para Vercel.",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
