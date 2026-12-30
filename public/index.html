@@ -2002,7 +2002,17 @@
               discardedRecipeIds: state.discardedRecipeIds
             })
           });
-          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          if (!resp.ok) {
+            let serverMsg = 'HTTP ' + resp.status;
+            try {
+              const errData = await resp.json();
+              if (errData && errData.error) serverMsg = `${errData.error}${errData.detail ? ' (' + String(errData.detail).slice(0, 140) + ')' : ''}`;
+            } catch (_) {}
+            const httpErr = new Error(serverMsg);
+            httpErr.isServerResponse = true;
+            httpErr.status = resp.status;
+            throw httpErr;
+          }
           const data = await resp.json();
 
           state.chefMessages.pop();
@@ -2067,19 +2077,36 @@
           renderPlannerView();
         } catch (err) {
           state.chefMessages.pop();
-          const wantsPlan = /arm[aá]|plan|seman|men[uú]|cambiar|gener|econ[oó]m|vegetar|r[aá]pid|sin pescado|pasta/i.test(clean);
-          if (wantsPlan) {
-            generateAIPlan(clean);
-            state.planConfirmed = false;
-            saveState();
-            renderPlannerView();
-          } else {
+          const onRealServer = /^https?:\/\//i.test(location.protocol) && !/localhost|127\.0\.0\.1|usercontent|scf\.usercontent/i.test(location.hostname);
+          if (err && err.isServerResponse) {
             state.chefMessages.push({
               role: 'ai',
-              text: 'En esta vista previa no está conectado el servidor de Gemini, así que no puedo charlar libremente todavía. En tu app publicada en Vercel sí charlo en vivo y creo recetas nuevas para el borrador. Probá pedirme: "Armá un plan vegetariano sin pescado".'
+              text: `No pude responder desde /api/chef (${err.message}). Revisá que api/chef.js esté subido en Vercel y que GEMINI_API_KEY esté configurada y con Redeploy.`
             });
             saveState();
             renderChefPanel();
+          } else if (onRealServer) {
+            state.chefMessages.push({
+              role: 'ai',
+              text: `No se pudo contactar a /api/chef (${err && err.message ? err.message : 'error de red'}). Probá abrir /api/chef en el navegador para chequear el estado.`
+            });
+            saveState();
+            renderChefPanel();
+          } else {
+            const wantsPlan = /arm[aá]|plan|seman|men[uú]|cambiar|gener|econ[oó]m|vegetar|r[aá]pid|sin pescado|pasta/i.test(clean);
+            if (wantsPlan) {
+              generateAIPlan(clean);
+              state.planConfirmed = false;
+              saveState();
+              renderPlannerView();
+            } else {
+              state.chefMessages.push({
+                role: 'ai',
+                text: 'En esta vista previa (Canvas) no existe el servidor /api/chef. Para charlar en vivo con Gemini, abrí tu URL publicada de Vercel (ej: tu-app.vercel.app).'
+              });
+              saveState();
+              renderChefPanel();
+            }
           }
         } finally {
           if (submitBtn) submitBtn.disabled = false;
