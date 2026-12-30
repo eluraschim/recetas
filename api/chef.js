@@ -1,3 +1,9 @@
+// Chef IA conversacional de Buen Plato (Vercel Serverless Function)
+// - Charla de verdad con Gemini 2.5 Flash usando el historial reciente.
+// - Puede responder preguntas/ajustes SIN tocar el plan (mealPlan: null)
+//   o proponer un plan semanal nuevo/actualizado combinando recetas guardadas
+//   con recetas NUEVAS (newRecipes) que se guardan recién cuando el usuario confirma el plan.
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') {
@@ -14,14 +20,18 @@ export default async function handler(req, res) {
   try {
     const {
       prompt = '',
+      history = [],
       targetServings = 4,
+      startDate = '',
       recipes = [],
+      currentPlan = null,
       usedRecipeIds = [],
       discardedRecipeIds = []
     } = req.body || {};
 
-    const compactRecipes = recipes
-      .filter(r => !discardedRecipeIds.includes(r.id))
+    const compactRecipes = (Array.isArray(recipes) ? recipes : [])
+      .filter(r => r && r.id && !discardedRecipeIds.includes(r.id))
+      .slice(0, 60)
       .map(r => ({
         id: r.id,
         title: r.title,
@@ -31,18 +41,37 @@ export default async function handler(req, res) {
         time: r.time
       }));
 
-    const systemInstruction = `Sos el Chef IA de Buen Plato, especializado en comidas familiares, saludables y prácticas en Argentina.
-Reglas obligatorias:
-- Calculá el plan semanal (lunes a domingo: desayuno, almuerzo, cena) para ${targetServings} personas.
-- Usá ÚNICAMENTE IDs presentes en la lista de recetas disponibles.
-- NUNCA incluyas IDs que estén en discardedRecipeIds.
-- Evitá repetir los IDs de usedRecipeIds salvo que no haya suficientes alternativas.
-- Respetá todas las restricciones que pida el usuario (ej: sin pescado, vegetariano, rápido, económico).
-- Respondé SOLO en JSON válido con esta estructura exacta:
+    const compactHistory = (Array.isArray(history) ? history : [])
+      .slice(-10)
+      .map(m => ({
+        role: m.role === 'user' ? 'usuario' : 'chef',
+        text: String(m.text || '').slice(0, 500)
+      }));
+
+    const validImages = [
+      'pasta', 'chicken', 'salad', 'fish', 'beef', 'soup',
+      'veggie', 'breakfast', 'tacos', 'rice', 'pizza', 'dessert'
+    ];
+
+    const systemInstruction = `Sos el Chef IA de Buen Plato, un chef argentino cálido, práctico y creativo especializado en comidas familiares y saludables.
+Hablás en español rioplatense natural (voseo: "te armé", "probá", "podés"), con respuestas concretas, amables y conversacionales.
+
+Cómo decidir tu respuesta:
+1. Si el usuario solo hace una pregunta, pide un consejo, saluda o charla (sin pedir armar ni cambiar el plan), devolvé "mealPlan": null y "newRecipes": [] y respondé conversando en "reply".
+2. Si el usuario pide armar un plan semanal, cambiar días/comidas o ajustar restricciones (ej: sin pescado, vegetariano, rápido, económico, para X personas), devolvé "mealPlan" completo (lun..dom con desayuno/almuerzo/cena) y opcionalmente "newRecipes" con recetas NUEVAS reales, variadas y ricas.
+3. Podés combinar IDs existentes de recetasGuardadas con IDs nuevos que definas en "newRecipes" (usá IDs tipo "new_1", "new_2", etc. y que coincidan exactamente con los usados en "mealPlan").
+4. Para mantener variedad, priorizá inventar recetas nuevas acordes a lo que pidió el usuario y evitar repetir IDs de usadasRecientemente. NUNCA uses IDs de descartadas.
+5. Si el usuario solo pide cambiar 1 comida o 1 día sobre planActual, conservá el resto del planActual y modificá únicamente lo pedido.
+6. Todas las recetas nuevas deben tener ingredientes claros con cantidades numéricas para ${targetServings} personas y pasos simples.
+7. En "image" de cada receta nueva usá ÚNICAMENTE uno de estos valores: ${validImages.join(', ')}.
+8. En "category" usá uno de: Desayunos, Carnes, Aves, Pescados, Pastas, Arroces, Ensaladas, Sopas, Vegetarianas, Rápidas.
+9. En "aisle" de cada ingrediente usá uno de: Verdulería, Carnes y pescados, Lácteos, Almacén, Panadería, Bebidas, Otros.
+
+Respondé SOLO en JSON válido con esta estructura exacta:
 {
-  "reply": "Mensaje corto y amigable en español rioplatense explicando el criterio elegido",
-  "targetServings": ${targetServings},
-  "mealPlan": {
+  "reply": "Respuesta conversacional en español rioplatense (2 a 4 oraciones).",
+  "targetServings": ${Number(targetServings) || 4},
+  "mealPlan": null | {
     "lun": { "desayuno": "id", "almuerzo": "id", "cena": "id" },
     "mar": { "desayuno": "id", "almuerzo": "id", "cena": "id" },
     "mie": { "desayuno": "id", "almuerzo": "id", "cena": "id" },
@@ -50,13 +79,35 @@ Reglas obligatorias:
     "vie": { "desayuno": "id", "almuerzo": "id", "cena": "id" },
     "sab": { "desayuno": "id", "almuerzo": "id", "cena": "id" },
     "dom": { "desayuno": "id", "almuerzo": "id", "cena": "id" }
-  }
+  },
+  "newRecipes": [
+    {
+      "id": "new_1",
+      "title": "Nombre atractivo del plato",
+      "description": "Breve descripción de 1 línea",
+      "category": "Aves",
+      "mealTypes": ["almuerzo", "cena"],
+      "difficulty": "Fácil",
+      "time": 25,
+      "calories": 480,
+      "servings": ${Number(targetServings) || 4},
+      "image": "chicken",
+      "tags": ["Saludable", "Familiar"],
+      "ingredients": [
+        { "name": "Pechuga de pollo", "qty": 600, "unit": "g", "aisle": "Carnes y pescados" }
+      ],
+      "steps": ["Paso 1...", "Paso 2..."]
+    }
+  ]
 }`;
 
     const userContent = JSON.stringify({
-      pedido: prompt,
-      porcionesPorPlato: targetServings,
-      recetasDisponibles: compactRecipes,
+      mensajeActual: prompt,
+      historialReciente: compactHistory,
+      fechaInicioSemana: startDate || null,
+      porcionesPorPlato: Number(targetServings) || 4,
+      planActual: currentPlan,
+      recetasGuardadas: compactRecipes,
       usadasRecientemente: usedRecipeIds,
       descartadas: discardedRecipeIds
     });
@@ -71,7 +122,7 @@ Reglas obligatorias:
           contents: [{ role: 'user', parts: [{ text: userContent }] }],
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.7
+            temperature: 0.85
           }
         })
       }
@@ -85,7 +136,13 @@ Reglas obligatorias:
     const data = await geminiRes.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     const parsed = JSON.parse(rawText);
-    return res.status(200).json(parsed);
+
+    return res.status(200).json({
+      reply: parsed.reply || '¡Listo! Revisá la propuesta del plan y avisame si querés ajustar algo.',
+      targetServings: Number(parsed.targetServings) || Number(targetServings) || 4,
+      mealPlan: parsed.mealPlan && typeof parsed.mealPlan === 'object' ? parsed.mealPlan : null,
+      newRecipes: Array.isArray(parsed.newRecipes) ? parsed.newRecipes : []
+    });
   } catch (err) {
     return res.status(500).json({ error: 'Error interno en /api/chef', detail: String(err) });
   }
