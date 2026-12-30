@@ -100,6 +100,9 @@
             <i data-lucide="shopping-cart" class="w-4 h-4"></i> Compras
             <span id="nav-cart-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-accent text-white leading-none">0</span>
           </button>
+          <button data-nav="search" class="nav-pill px-4 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="search" class="w-4 h-4"></i> Buscador
+          </button>
           <button data-nav="recipes" class="nav-pill px-4 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="book-open" class="w-4 h-4"></i> Recetas
           </button>
@@ -238,6 +241,9 @@
           <p class="text-muted text-sm sm:text-base mt-1">Compará precios en <strong>Día</strong>, <strong>Carrefour</strong>, <strong>Coto</strong> y <strong>Disco</strong> · Calculado para 4 personas.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="refresh-prices-btn" class="bg-sage hover:opacity-90 active:scale-[0.98] text-white font-semibold text-sm px-4 py-2 rounded-full shadow-card flex items-center gap-1.5 transition-all">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Actualizar precios
+          </button>
           <button id="copy-list-btn" class="bg-white hover:bg-canvas text-ink font-medium text-sm px-4 py-2 rounded-full shadow-card flex items-center gap-1.5 transition-colors">
             <i data-lucide="copy" class="w-4 h-4"></i> Copiar lista
           </button>
@@ -449,6 +455,69 @@
     </section>
 
     <!-- VIEW: RECETAS (CON SUGERENCIAS DIARIAS) -->
+    <!-- VIEW: BUSCADOR DE PRODUCTOS -->
+    <section id="view-search" class="hidden animate-fade-up">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+        <div>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Buscador de precios</h1>
+          <p class="text-muted text-sm sm:text-base mt-1">Compará el mismo producto en tus supermercados activos, mirá el <strong>$/kg o $/L</strong> y sumalo a compras con un toque.</p>
+        </div>
+        <div id="search-mode-badge" class="hidden self-start lg:self-auto px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5"></div>
+      </div>
+
+      <!-- Search Card -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-card mb-5">
+        <form id="product-search-form" class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="product-search-input" type="search" autocomplete="off" placeholder="Buscá un producto (ej: leche, arroz, pollo, aceite)..." class="w-full bg-canvas pl-10 pr-4 py-3 rounded-2xl text-sm sm:text-base text-ink placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-accent/35" />
+          </div>
+          <button id="product-search-btn" type="submit" class="bg-accent hover:bg-accentDark active:scale-[0.98] text-white font-semibold text-sm px-6 py-3 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 shrink-0">
+            <i data-lucide="search" class="w-4 h-4"></i> Buscar precios
+          </button>
+        </form>
+
+        <!-- Quick chips -->
+        <div class="mt-3 flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-muted mr-1">Búsquedas rápidas:</span>
+          <button type="button" data-quick-search="leche" class="quick-search-chip px-3 py-1 rounded-full bg-canvas hover:bg-accentSoft hover:text-accent text-xs font-medium text-ink transition-colors">leche</button>
+          <button type="button" data-quick-search="arroz" class="quick-search-chip px-3 py-1 rounded-full bg-canvas hover:bg-accentSoft hover:text-accent text-xs font-medium text-ink transition-colors">arroz</button>
+          <button type="button" data-quick-search="pollo" class="quick-search-chip px-3 py-1 rounded-full bg-canvas hover:bg-accentSoft hover:text-accent text-xs font-medium text-ink transition-colors">pollo</button>
+          <button type="button" data-quick-search="aceite" class="quick-search-chip px-3 py-1 rounded-full bg-canvas hover:bg-accentSoft hover:text-accent text-xs font-medium text-ink transition-colors">aceite</button>
+          <button type="button" data-quick-search="fideos" class="quick-search-chip px-3 py-1 rounded-full bg-canvas hover:bg-accentSoft hover:text-accent text-xs font-medium text-ink transition-colors">fideos</button>
+          <button type="button" data-quick-search="huevos" class="quick-search-chip px-3 py-1 rounded-full bg-canvas hover:bg-accentSoft hover:text-accent text-xs font-medium text-ink transition-colors">huevos</button>
+        </div>
+
+        <!-- Productos frecuentes -->
+        <div id="favorite-products-wrap" class="hidden mt-4 pt-3.5 border-t border-black/5">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold text-ink flex items-center gap-1.5">
+              <i data-lucide="star" class="w-3.5 h-3.5 text-amber-500 fill-amber-500"></i> Productos frecuentes
+            </span>
+            <span class="text-[11px] text-muted">Tocá para volver a comparar hoy</span>
+          </div>
+          <div id="favorite-products-list" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Sort & Filter Toolbar -->
+      <div id="search-toolbar" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold text-muted mr-1">Ordenar:</span>
+          <button type="button" data-search-sort="minPrice" class="search-sort-btn px-3 py-1.5 rounded-full text-xs font-semibold transition-all">Menor precio</button>
+          <button type="button" data-search-sort="unitPrice" class="search-sort-btn px-3 py-1.5 rounded-full text-xs font-semibold transition-all">Mejor $/kg o $/L</button>
+          <button type="button" data-search-sort="savings" class="search-sort-btn px-3 py-1.5 rounded-full text-xs font-semibold transition-all">Mayor diferencia</button>
+          <button type="button" id="search-multi-toggle" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1 ml-1">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i> Solo en 2+ súpers
+          </button>
+        </div>
+        <div id="search-results-count" class="text-xs font-medium text-muted"></div>
+      </div>
+
+      <!-- Results Container -->
+      <div id="search-results-container"></div>
+    </section>
+
     <section id="view-recipes" class="hidden animate-fade-up">
       <!-- Title & Search Row -->
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
@@ -539,21 +608,25 @@
 
   <!-- Mobile Bottom Tab Bar (Plan FIRST) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-black/10 px-2 pb-safe no-print" aria-label="Navegación móvil">
-    <div class="grid grid-cols-4 h-16">
-      <button data-nav="planner" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+    <div class="grid grid-cols-5 h-16">
+      <button data-nav="planner" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
         <i data-lucide="calendar-days" class="w-5 h-5"></i>
         <span>Plan</span>
       </button>
-      <button data-nav="shopping" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+      <button data-nav="shopping" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
         <i data-lucide="shopping-cart" class="w-5 h-5"></i>
         <span>Compras</span>
-        <span id="mobile-cart-badge" class="hidden absolute top-1.5 right-6 min-w-[16px] h-4 px-1 text-[10px] font-bold rounded-full bg-accent text-white flex items-center justify-center">0</span>
+        <span id="mobile-cart-badge" class="hidden absolute top-1.5 right-2.5 min-w-[16px] h-4 px-1 text-[10px] font-bold rounded-full bg-accent text-white flex items-center justify-center">0</span>
       </button>
-      <button data-nav="recipes" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+      <button data-nav="search" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
+        <i data-lucide="search" class="w-5 h-5"></i>
+        <span>Buscar</span>
+      </button>
+      <button data-nav="recipes" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
         <i data-lucide="book-open" class="w-5 h-5"></i>
         <span>Recetas</span>
       </button>
-      <button data-nav="collections" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+      <button data-nav="collections" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
         <i data-lucide="folder-heart" class="w-5 h-5"></i>
         <span>Colecciones</span>
       </button>
@@ -1398,6 +1471,7 @@
               if (!Array.isArray(parsed.disabledBaseStores)) parsed.disabledBaseStores = [];
               if (!Array.isArray(parsed.extraStores)) parsed.extraStores = [];
               if (!Array.isArray(parsed.customStores)) parsed.customStores = [{ id: 'cs_verd', name: 'Verdulería del barrio', icon: '🥦' }, { id: 'cs_carn', name: 'Carnicería', icon: '🥩' }];
+              if (!Array.isArray(parsed.favoriteProducts)) parsed.favoriteProducts = [];
               parsed.shoppingList = (parsed.shoppingList || []).map(it => ({
                 ...it,
                 prices: it.prices || estimatePricesForItem(it.name)
@@ -1582,7 +1656,7 @@
             (active ? 'text-accent' : 'text-muted');
         });
 
-        ['planner', 'shopping', 'recipes', 'collections'].forEach(v => {
+        ['planner', 'shopping', 'search', 'recipes', 'collections'].forEach(v => {
           const el = document.getElementById('view-' + v);
           if (el) el.classList.toggle('hidden', state.activeView !== v);
         });
@@ -1611,6 +1685,7 @@
       function renderActiveView() {
         if (state.activeView === 'planner') renderPlannerView();
         if (state.activeView === 'shopping') renderShoppingView();
+        if (state.activeView === 'search') renderSearchView();
         if (state.activeView === 'recipes') renderRecipesView();
         if (state.activeView === 'collections') renderCollectionsView();
         lucide.createIcons();
@@ -1940,7 +2015,7 @@
       }
 
       // ---- SHOPPING LIST VIEW WITH SUPERMARKET COMPARISON ----
-      function addOrMergeShoppingItem(name, qty, aisle, source) {
+      function addOrMergeShoppingItem(name, qty, aisle, source, realPrices = null, meta = null) {
         const norm = name.trim().toLowerCase();
         const existing = state.shoppingList.find(i => !i.checked && i.name.trim().toLowerCase() === norm);
         if (existing) {
@@ -1950,8 +2025,14 @@
             existing.qty = qty;
           }
           existing.source = source || existing.source;
+          if (realPrices && typeof realPrices === 'object') {
+            existing.prices = { ...(existing.prices || {}), ...realPrices };
+            existing.priceUpdatedAt = new Date().toISOString();
+          }
+          if (meta && meta.ean) existing.ean = meta.ean;
           return;
         }
+        const basePrices = estimatePricesForItem(name);
         state.shoppingList.push({
           id: uid('s'),
           name: name.trim(),
@@ -1959,7 +2040,9 @@
           aisle: AISLES.includes(aisle) ? aisle : 'Otros',
           checked: false,
           source: source || 'Manual',
-          prices: estimatePricesForItem(name)
+          prices: realPrices ? { ...basePrices, ...realPrices } : basePrices,
+          ...(meta && meta.ean ? { ean: meta.ean } : {}),
+          ...(realPrices ? { priceUpdatedAt: new Date().toISOString() } : {})
         });
       }
 
@@ -3166,6 +3249,497 @@
       }
 
       // ---- INIT & BINDINGS ----
+      // ---- BUSCADOR DE PRODUCTOS (PRECIOS EN VIVO + EXTRAS) ----
+      const searchState = {
+        query: '',
+        groups: [],
+        notes: {},
+        loading: false,
+        error: '',
+        mode: null, // 'live' | 'demo'
+        sort: 'minPrice', // 'minPrice' | 'unitPrice' | 'savings'
+        onlyMulti: false
+      };
+
+      const STORE_META_MAP = {
+        dia: { key: 'dia', name: 'Día', color: '#E11D48' },
+        carrefour: { key: 'carrefour', name: 'Carrefour', color: '#2563EB' },
+        coto: { key: 'coto', name: 'Coto', color: '#DC2626' },
+        disco: { key: 'disco', name: 'Disco', color: '#B45309' },
+        jumbo: { key: 'jumbo', name: 'Jumbo', color: '#16A34A' },
+        vea: { key: 'vea', name: 'Vea', color: '#EA580C' },
+        changomas: { key: 'changomas', name: 'ChangoMás', color: '#7C3AED' }
+      };
+
+      function getStoreVisual(storeKey, storeName) {
+        const fromActive = getAllStores().find(s => s.key === storeKey);
+        if (fromActive) return fromActive;
+        if (STORE_META_MAP[storeKey]) return STORE_META_MAP[storeKey];
+        return { key: storeKey, name: storeName || storeKey, color: '#75685E' };
+      }
+
+      function inferAisleFromName(name) {
+        const s = String(name || '').toLowerCase();
+        if (/(leche|queso|yogur|manteca|crema|ricota|dulce de leche)/.test(s)) return 'Lácteos';
+        if (/(pollo|carne|bife|asado|picada|pechuga|cerdo|jam[oó]n|salchicha|at[uú]n|merluza|pescado)/.test(s)) return 'Carnes y pescados';
+        if (/(tomate|papa|cebolla|banana|manzana|lechuga|zanahoria|naranja|palta|lim[oó]n|ajo|zapallo|br[oó]coli)/.test(s)) return 'Verdulería';
+        if (/(pan|tostada|factura|galletita|bizcochuelo|medialuna)/.test(s)) return 'Panadería';
+        if (/(arroz|fideo|harina|aceite|az[uú]car|yerba|caf[eé]|sal|vinagre|lenteja|poroto|pur[eé]|salsa|huevo)/.test(s)) return 'Almacén';
+        if (/(agua|gaseosa|jugo|cerveza|vino)/.test(s)) return 'Bebidas';
+        if (/(detergente|lavandina|jab[oó]n|shampoo|papel|limpiador)/.test(s)) return 'Limpieza y perfumería';
+        return 'Otros';
+      }
+
+      function normalizeStoreKey(k) {
+        return String(k || '').toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]/g, '');
+      }
+
+      function getDemoGroupsForQuery(q) {
+        const term = String(q || '').trim() || 'leche';
+        const cap = term.charAt(0).toUpperCase() + term.slice(1);
+        const samples = [
+          {
+            id: 'demo-1-' + term,
+            name: `${cap} Clásica La Serenísima 1 L`,
+            brand: 'La Serenísima',
+            ean: '7790742111201',
+            amountLabel: '1 L',
+            unitLabel: 'L',
+            offers: [
+              { storeKey: 'dia', storeName: 'Día', price: 1490, unitPrice: 1490, unitLabel: 'L', available: true, link: 'https://diaonline.supermercadosdia.com.ar' },
+              { storeKey: 'carrefour', storeName: 'Carrefour', price: 1550, unitPrice: 1550, unitLabel: 'L', available: true, link: 'https://www.carrefour.com.ar' },
+              { storeKey: 'disco', storeName: 'Disco', price: 1690, unitPrice: 1690, unitLabel: 'L', available: true, link: 'https://www.disco.com.ar' },
+              { storeKey: 'jumbo', storeName: 'Jumbo', price: 1720, unitPrice: 1720, unitLabel: 'L', available: true, link: 'https://www.jumbo.com.ar' }
+            ]
+          },
+          {
+            id: 'demo-2-' + term,
+            name: `${cap} Descremada / Liviana 1 L`,
+            brand: 'Tregar',
+            ean: '7792180001234',
+            amountLabel: '1 L',
+            unitLabel: 'L',
+            offers: [
+              { storeKey: 'carrefour', storeName: 'Carrefour', price: 1380, unitPrice: 1380, unitLabel: 'L', available: true, link: 'https://www.carrefour.com.ar' },
+              { storeKey: 'dia', storeName: 'Día', price: 1420, unitPrice: 1420, unitLabel: 'L', available: true, link: 'https://diaonline.supermercadosdia.com.ar' },
+              { storeKey: 'vea', storeName: 'Vea', price: 1510, unitPrice: 1510, unitLabel: 'L', available: true, link: 'https://www.vea.com.ar' }
+            ]
+          },
+          {
+            id: 'demo-3-' + term,
+            name: `${cap} Familiar Pack Ahorro 500 g`,
+            brand: 'Marca Propia',
+            ean: '',
+            amountLabel: '500 g',
+            unitLabel: 'kg',
+            offers: [
+              { storeKey: 'changomas', storeName: 'ChangoMás', price: 1120, unitPrice: 2240, unitLabel: 'kg', available: true, link: 'https://www.masonline.com.ar' },
+              { storeKey: 'carrefour', storeName: 'Carrefour', price: 1290, unitPrice: 2580, unitLabel: 'kg', available: true, link: 'https://www.carrefour.com.ar' }
+            ]
+          }
+        ];
+        if (!/leche|yogur|aceite|jugo|agua|gaseosa/i.test(term)) {
+          samples[0].name = `${cap} Primera Marca 1 kg`;
+          samples[0].amountLabel = '1 kg';
+          samples[0].unitLabel = 'kg';
+          samples[0].offers = [
+            { storeKey: 'dia', storeName: 'Día', price: 2150, unitPrice: 2150, unitLabel: 'kg', available: true, link: 'https://diaonline.supermercadosdia.com.ar' },
+            { storeKey: 'carrefour', storeName: 'Carrefour', price: 2290, unitPrice: 2290, unitLabel: 'kg', available: true, link: 'https://www.carrefour.com.ar' },
+            { storeKey: 'disco', storeName: 'Disco', price: 2490, unitPrice: 2490, unitLabel: 'kg', available: true, link: 'https://www.disco.com.ar' },
+            { storeKey: 'jumbo', storeName: 'Jumbo', price: 2540, unitPrice: 2540, unitLabel: 'kg', available: true, link: 'https://www.jumbo.com.ar' }
+          ];
+          samples[1].name = `${cap} Selección Especial 500 g`;
+          samples[1].amountLabel = '500 g';
+          samples[1].unitLabel = 'kg';
+          samples[1].offers = [
+            { storeKey: 'carrefour', storeName: 'Carrefour', price: 1250, unitPrice: 2500, unitLabel: 'kg', available: true, link: 'https://www.carrefour.com.ar' },
+            { storeKey: 'dia', storeName: 'Día', price: 1320, unitPrice: 2640, unitLabel: 'kg', available: true, link: 'https://diaonline.supermercadosdia.com.ar' },
+            { storeKey: 'vea', storeName: 'Vea', price: 1410, unitPrice: 2820, unitLabel: 'kg', available: true, link: 'https://www.vea.com.ar' }
+          ];
+        }
+        return samples.map(g => {
+          const sorted = [...g.offers].sort((a, b) => a.price - b.price);
+          const minPrice = sorted[0].price;
+          const maxPrice = sorted[sorted.length - 1].price;
+          const ups = sorted.map(o => o.unitPrice).filter(Boolean);
+          return {
+            ...g,
+            offers: sorted,
+            minPrice,
+            maxPrice,
+            savings: maxPrice - minPrice,
+            minUnitPrice: ups.length ? Math.min(...ups) : null
+          };
+        });
+      }
+
+      async function fetchProductSearch(query) {
+        const q = String(query || '').trim();
+        if (!q) return;
+        searchState.query = q;
+        searchState.loading = true;
+        searchState.error = '';
+        const input = document.getElementById('product-search-input');
+        if (input && input.value.trim() !== q) input.value = q;
+        renderSearchView();
+
+        try {
+          const resp = await fetch('/api/precios?q=' + encodeURIComponent(q));
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+          searchState.groups = Array.isArray(data.groups) ? data.groups : [];
+          searchState.notes = data.notes || {};
+          searchState.mode = 'live';
+        } catch (err) {
+          // En vista previa local / Canvas sin backend Vercel, mostramos datos de ejemplo claros
+          searchState.groups = getDemoGroupsForQuery(q);
+          searchState.notes = { info: 'Vista previa con precios de ejemplo. En tu app publicada en Vercel se consultan precios en vivo.' };
+          searchState.mode = 'demo';
+        } finally {
+          searchState.loading = false;
+          renderSearchView();
+        }
+      }
+
+      function renderFavoriteProducts() {
+        const wrap = document.getElementById('favorite-products-wrap');
+        const list = document.getElementById('favorite-products-list');
+        if (!wrap || !list) return;
+        const favs = state.favoriteProducts || [];
+        if (!favs.length) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        list.innerHTML = favs.map(f => `
+          <div class="inline-flex items-center rounded-full bg-amber-50 border border-amber-200/70 pl-3 pr-1.5 py-1 gap-1.5 text-xs font-medium text-ink">
+            <button type="button" data-fav-search="${escapeHtml(f.query)}" class="fav-search-btn hover:text-accent transition-colors flex items-center gap-1">
+              <i data-lucide="star" class="w-3 h-3 text-amber-500 fill-amber-500"></i>
+              <span class="max-w-[180px] truncate">${escapeHtml(f.label)}</span>
+            </button>
+            <button type="button" data-fav-del="${escapeHtml(f.id)}" class="fav-del-btn w-5 h-5 rounded-full hover:bg-black/10 flex items-center justify-center text-muted" title="Quitar de frecuentes">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.fav-search-btn').forEach(btn => {
+          btn.addEventListener('click', () => fetchProductSearch(btn.dataset.favSearch));
+        });
+        list.querySelectorAll('.fav-del-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.favoriteProducts = (state.favoriteProducts || []).filter(x => x.id !== btn.dataset.favDel);
+            saveState();
+            renderFavoriteProducts();
+            renderSearchView();
+            lucide.createIcons();
+          });
+        });
+      }
+
+      function renderSearchView() {
+        renderFavoriteProducts();
+
+        const modeBadge = document.getElementById('search-mode-badge');
+        if (modeBadge) {
+          if (searchState.mode === 'live') {
+            modeBadge.className = 'self-start lg:self-auto px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-sageSoft text-sage';
+            modeBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-sage"></span> Precios en vivo';
+            modeBadge.classList.remove('hidden');
+          } else if (searchState.mode === 'demo') {
+            modeBadge.className = 'self-start lg:self-auto px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-amber-100 text-amber-800';
+            modeBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Modo vista previa (ejemplo)';
+            modeBadge.classList.remove('hidden');
+          } else {
+            modeBadge.classList.add('hidden');
+          }
+        }
+
+        const toolbar = document.getElementById('search-toolbar');
+        const container = document.getElementById('search-results-container');
+        const countEl = document.getElementById('search-results-count');
+        if (!container) return;
+
+        // Style sort buttons
+        document.querySelectorAll('.search-sort-btn').forEach(btn => {
+          const active = btn.dataset.searchSort === searchState.sort;
+          btn.className = 'search-sort-btn px-3 py-1.5 rounded-full text-xs font-semibold transition-all ' +
+            (active ? 'bg-ink text-white shadow-sm' : 'bg-white text-muted hover:text-ink border border-black/5');
+        });
+        const multiBtn = document.getElementById('search-multi-toggle');
+        if (multiBtn) {
+          multiBtn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1 ml-1 ' +
+            (searchState.onlyMulti ? 'bg-accentSoft border-accent/40 text-accent' : 'bg-white border-black/10 text-muted hover:text-ink');
+        }
+
+        if (searchState.loading) {
+          if (toolbar) toolbar.classList.add('hidden');
+          container.innerHTML = `
+            <div class="bg-white rounded-3xl p-8 shadow-card text-center">
+              <div class="w-10 h-10 rounded-full border-4 border-accent/20 border-t-accent animate-spin mx-auto mb-3"></div>
+              <p class="text-sm font-semibold text-ink">Buscando “${escapeHtml(searchState.query)}” en tus supermercados…</p>
+              <p class="text-xs text-muted mt-1">Agrupando coincidencias y calculando $/kg o $/L.</p>
+            </div>`;
+          lucide.createIcons();
+          return;
+        }
+
+        if (!searchState.query) {
+          if (toolbar) toolbar.classList.add('hidden');
+          container.innerHTML = `
+            <div class="bg-white rounded-3xl p-8 sm:p-10 shadow-card text-center max-w-xl mx-auto">
+              <div class="w-14 h-14 rounded-2xl bg-accentSoft text-accent flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="search" class="w-7 h-7"></i>
+              </div>
+              <h3 class="text-lg font-bold text-ink">Buscá un producto para comparar precios</h3>
+              <p class="text-sm text-muted mt-1.5">Escribí cualquier palabra (por ejemplo <strong>leche</strong>, <strong>arroz</strong> o <strong>aceite</strong>). Si el mismo producto aparece en varios supermercados, lo vas a ver junto en una misma ficha con el precio más bajo resaltado.</p>
+            </div>`;
+          lucide.createIcons();
+          return;
+        }
+
+        // Filter offers to active stores
+        const activeKeys = new Set(getAllStores().flatMap(s => [normalizeStoreKey(s.key), normalizeStoreKey(s.name)]));
+        let processed = (searchState.groups || []).map(g => {
+          const filteredOffers = (g.offers || []).filter(o => activeKeys.has(normalizeStoreKey(o.storeKey)) || activeKeys.has(normalizeStoreKey(o.storeName)));
+          if (!filteredOffers.length) return null;
+          const sortedOffers = [...filteredOffers].sort((a, b) => a.price - b.price);
+          const minPrice = sortedOffers[0].price;
+          const maxPrice = sortedOffers[sortedOffers.length - 1].price;
+          const ups = sortedOffers.map(o => o.unitPrice).filter(v => v && v > 0);
+          return {
+            ...g,
+            offers: sortedOffers,
+            minPrice,
+            maxPrice,
+            savings: Math.max(0, maxPrice - minPrice),
+            minUnitPrice: ups.length ? Math.min(...ups) : null
+          };
+        }).filter(Boolean);
+
+        // If user has only non-matching custom stores, fallback to showing all returned offers
+        if (!processed.length && (searchState.groups || []).length) {
+          processed = searchState.groups;
+        }
+
+        if (searchState.onlyMulti) {
+          processed = processed.filter(g => g.offers.length >= 2);
+        }
+
+        processed.sort((a, b) => {
+          if (searchState.sort === 'unitPrice') {
+            const ua = a.minUnitPrice ?? Infinity;
+            const ub = b.minUnitPrice ?? Infinity;
+            if (ua !== ub) return ua - ub;
+            return a.minPrice - b.minPrice;
+          }
+          if (searchState.sort === 'savings') {
+            if (b.savings !== a.savings) return b.savings - a.savings;
+            return a.minPrice - b.minPrice;
+          }
+          if (a.minPrice !== b.minPrice) return a.minPrice - b.minPrice;
+          return b.offers.length - a.offers.length;
+        });
+
+        if (toolbar) toolbar.classList.remove('hidden');
+        if (countEl) countEl.textContent = `${processed.length} producto${processed.length === 1 ? '' : 's'} para “${searchState.query}”`;
+
+        if (!processed.length) {
+          container.innerHTML = `
+            <div class="bg-white rounded-3xl p-8 shadow-card text-center">
+              <p class="font-bold text-ink">No encontramos coincidencias con estos filtros</p>
+              <p class="text-sm text-muted mt-1">Probá destildando “Solo en 2+ súpers”, activando más supermercados en Compras o buscando una palabra más corta.</p>
+            </div>`;
+          lucide.createIcons();
+          return;
+        }
+
+        const favIds = new Set((state.favoriteProducts || []).map(f => f.id));
+        const infoBanner = searchState.mode === 'demo'
+          ? `<div class="mb-4 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 shrink-0 text-amber-600"></i><span>Mostrando ejemplos porque esta vista previa no está conectada al servidor. En tu sitio publicado en <strong>Vercel</strong> se consultan precios reales desde <code>/api/precios</code>.</span></div>`
+          : '';
+
+        container.innerHTML = infoBanner + `<div class="space-y-3.5">` + processed.map((g, idx) => {
+          const isFav = favIds.has(g.id);
+          const cheapest = g.offers[0];
+          const offersHtml = g.offers.map(o => {
+            const st = getStoreVisual(o.storeKey, o.storeName);
+            const isBest = o.price === cheapest.price && g.offers.length > 1;
+            const unitTxt = o.unitPrice && o.unitLabel ? `${formatARS(o.unitPrice)}/${o.unitLabel}` : '';
+            return `
+              <div class="rounded-2xl p-3 border transition-colors flex flex-col justify-between gap-1.5 ${isBest ? 'bg-sageSoft border-sage/40' : 'bg-canvas/60 border-black/5'}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${st.color}"></span>
+                    <span class="text-xs font-bold text-ink truncate">${escapeHtml(st.name)}</span>
+                  </div>
+                  ${o.link ? `<a href="${escapeHtml(o.link)}" target="_blank" rel="noopener noreferrer" class="w-6 h-6 rounded-full bg-white hover:bg-accentSoft hover:text-accent text-muted flex items-center justify-center shrink-0 transition-colors" title="Ver producto en ${escapeHtml(st.name)}"><i data-lucide="external-link" class="w-3 h-3"></i></a>` : ''}
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="text-base sm:text-lg font-extrabold tabular-nums ${isBest ? 'text-sage' : 'text-ink'}">${formatARS(o.price)}</span>
+                  ${isBest ? `<span class="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-sage text-white">Mejor</span>` : ''}
+                </div>
+                ${unitTxt ? `<span class="text-[11px] font-medium text-muted tabular-nums">${unitTxt}</span>` : `<span class="text-[11px] text-muted/60">—</span>`}
+              </div>`;
+          }).join('');
+
+          return `
+            <article class="bg-white rounded-3xl p-4 sm:p-5 shadow-card border border-black/[0.03] animate-fade-up">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3.5">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    ${g.brand ? `<span class="px-2 py-0.5 rounded-full bg-canvas text-[11px] font-semibold text-muted">${escapeHtml(g.brand)}</span>` : ''}
+                    ${g.amountLabel ? `<span class="px-2 py-0.5 rounded-full bg-canvas text-[11px] font-semibold text-ink">${escapeHtml(g.amountLabel)}</span>` : ''}
+                    ${g.offers.length > 1 ? `<span class="px-2 py-0.5 rounded-full bg-sageSoft text-sage text-[11px] font-bold">${g.offers.length} súpers</span>` : ''}
+                    ${g.savings > 0 ? `<span class="px-2 py-0.5 rounded-full bg-accentSoft text-accent text-[11px] font-bold">Ahorrás ${formatARS(g.savings)}</span>` : ''}
+                  </div>
+                  <h3 class="text-base sm:text-lg font-bold text-ink leading-snug">${escapeHtml(g.name)}</h3>
+                  ${g.ean ? `<p class="text-[11px] text-muted/80 mt-0.5 font-mono">EAN: ${escapeHtml(g.ean)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" data-fav-idx="${idx}" class="search-fav-btn w-10 h-10 rounded-full border flex items-center justify-center transition-colors ${isFav ? 'bg-amber-50 border-amber-300 text-amber-500' : 'bg-canvas border-black/5 text-muted hover:text-amber-500'}" title="${isFav ? 'Quitar de frecuentes' : 'Guardar en frecuentes'}">
+                    <i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-500' : ''}"></i>
+                  </button>
+                  <button type="button" data-add-idx="${idx}" class="search-add-btn bg-ink hover:bg-[#3F3128] active:scale-[0.98] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full flex items-center gap-1.5 transition-all shadow-sm whitespace-nowrap">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Agregar a compras
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                ${offersHtml}
+              </div>
+            </article>`;
+        }).join('') + `</div>`;
+
+        container.querySelectorAll('.search-add-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const g = processed[Number(btn.dataset.addIdx)];
+            if (!g) return;
+            const realPrices = {};
+            (g.offers || []).forEach(o => { realPrices[o.storeKey] = o.price; });
+            const aisle = inferAisleFromName(g.name);
+            addOrMergeShoppingItem(g.name, g.amountLabel || '', aisle, 'Buscador', realPrices, { ean: g.ean });
+            saveState();
+            updateNavUI();
+            showToast(`“${g.name}” agregado a compras`, 'shopping-cart');
+          });
+        });
+
+        container.querySelectorAll('.search-fav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const g = processed[Number(btn.dataset.favIdx)];
+            if (!g) return;
+            state.favoriteProducts = state.favoriteProducts || [];
+            const exists = state.favoriteProducts.some(f => f.id === g.id);
+            if (exists) {
+              state.favoriteProducts = state.favoriteProducts.filter(f => f.id !== g.id);
+              showToast('Quitado de frecuentes');
+            } else {
+              state.favoriteProducts.unshift({ id: g.id, label: g.name, query: searchState.query || g.name });
+              state.favoriteProducts = state.favoriteProducts.slice(0, 12);
+              showToast('Guardado en productos frecuentes', 'star');
+            }
+            saveState();
+            renderSearchView();
+          });
+        });
+
+        lucide.createIcons();
+      }
+
+      async function refreshShoppingPrices() {
+        const pending = state.shoppingList.filter(i => !i.checked);
+        if (!pending.length) {
+          showToast('No hay productos pendientes para actualizar', 'info');
+          return;
+        }
+        const btn = document.getElementById('refresh-prices-btn');
+        const originalHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Actualizando…';
+          lucide.createIcons();
+        }
+        let updatedCount = 0;
+        let failed = false;
+        try {
+          for (const item of pending) {
+            try {
+              const resp = await fetch('/api/precios?q=' + encodeURIComponent(item.name));
+              if (!resp.ok) throw new Error('HTTP ' + resp.status);
+              const data = await resp.json();
+              const incoming = data.prices || {};
+              const cleaned = {};
+              Object.keys(incoming).forEach(k => {
+                if (typeof incoming[k] === 'number' && incoming[k] > 0) cleaned[k] = incoming[k];
+              });
+              if (Object.keys(cleaned).length) {
+                item.prices = { ...(item.prices || {}), ...cleaned };
+                item.priceUpdatedAt = new Date().toISOString();
+                updatedCount++;
+              }
+            } catch (err) {
+              failed = true;
+              break;
+            }
+          }
+          if (failed && updatedCount === 0) {
+            showToast('No se pudo conectar a /api/precios (probá en tu Vercel)', 'alert-circle');
+          } else {
+            saveState();
+            renderShoppingView();
+            showToast(`Precios actualizados en ${updatedCount} producto${updatedCount === 1 ? '' : 's'}`, 'check-circle-2');
+          }
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            lucide.createIcons();
+          }
+        }
+      }
+
+      function bindSearchEvents() {
+        const form = document.getElementById('product-search-form');
+        const input = document.getElementById('product-search-input');
+        if (form && input) {
+          form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const q = input.value.trim();
+            if (!q) {
+              showToast('Escribí un producto para buscar', 'search');
+              input.focus();
+              return;
+            }
+            fetchProductSearch(q);
+          });
+        }
+        document.querySelectorAll('.quick-search-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            fetchProductSearch(btn.dataset.quickSearch);
+          });
+        });
+        document.querySelectorAll('.search-sort-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            searchState.sort = btn.dataset.searchSort;
+            renderSearchView();
+          });
+        });
+        const multiBtn = document.getElementById('search-multi-toggle');
+        if (multiBtn) {
+          multiBtn.addEventListener('click', () => {
+            searchState.onlyMulti = !searchState.onlyMulti;
+            renderSearchView();
+          });
+        }
+        const refreshBtn = document.getElementById('refresh-prices-btn');
+        if (refreshBtn) {
+          refreshBtn.addEventListener('click', refreshShoppingPrices);
+        }
+      }
+
       function initSelects() {
         document.getElementById('shop-item-aisle').innerHTML = AISLES.map(a => `<option value="${a}">${AISLE_EMOJI[a]} ${a}</option>`).join('');
         document.getElementById('form-category').innerHTML = CATEGORIES.filter(c => c !== 'Todas' && c !== 'Favoritas').map(c => `<option value="${c}">${c}</option>`).join('');
@@ -3500,6 +4074,7 @@
           copyText(lines.join('\n'));
         });
         document.getElementById('toggle-deleted-btn').addEventListener('click', () => { deletedExpanded = !deletedExpanded; renderShoppingView(); });
+        bindSearchEvents();
 
         // Cook mode
         document.getElementById('exit-cook-mode-btn').addEventListener('click', closeCookMode);
