@@ -178,8 +178,8 @@
               placeholder="Ej: Esta semana quiero comidas livianas para la noche, evitar repetir pastas, nada de pescado y algo dulce sano el finde..."
               class="flex-1 bg-canvas px-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 resize-none"
             ></textarea>
-            <button type="submit" class="sm:self-stretch bg-accent hover:bg-accentDark text-white font-semibold text-sm px-5 py-3 rounded-2xl flex items-center justify-center gap-2 transition-colors shrink-0">
-              <i data-lucide="wand-2" class="w-4 h-4"></i> Generar plan
+            <button type="submit" id="chef-submit-btn" class="sm:self-stretch bg-accent hover:bg-accentDark text-white font-semibold text-sm px-5 py-3 rounded-2xl flex items-center justify-center gap-2 transition-colors shrink-0">
+              <i data-lucide="send" class="w-4 h-4"></i> Enviar al Chef
             </button>
           </form>
 
@@ -206,6 +206,31 @@
               <div id="used-chips-list" class="flex flex-wrap gap-1.5"></div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Confirmar Plan & Fecha de Semana -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-card border border-black/[0.04] mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-sageSoft text-sage flex items-center justify-center shrink-0">
+              <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-ink uppercase tracking-wide">Semana del plan</p>
+              <p id="plan-range-label" class="text-xs text-muted mt-0.5">Elegí la fecha de inicio</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 sm:ml-2">
+            <input id="plan-start-date" type="date" class="bg-canvas border border-black/10 rounded-xl px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-accent/35" />
+            <span id="plan-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-accentSoft text-accent whitespace-nowrap">Borrador</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span id="draft-recipes-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold"></span>
+          <button type="button" id="confirm-plan-btn" class="bg-sage hover:opacity-90 active:scale-[0.98] text-white font-semibold text-sm px-5 py-2.5 rounded-full shadow-sm flex items-center gap-2 transition-all">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Confirmar plan y renovar compras
+          </button>
         </div>
       </div>
 
@@ -1472,6 +1497,9 @@
               if (!Array.isArray(parsed.extraStores)) parsed.extraStores = [];
               if (!Array.isArray(parsed.customStores)) parsed.customStores = [{ id: 'cs_verd', name: 'Verdulería del barrio', icon: '🥦' }, { id: 'cs_carn', name: 'Carnicería', icon: '🥩' }];
               if (!Array.isArray(parsed.favoriteProducts)) parsed.favoriteProducts = [];
+              if (!Array.isArray(parsed.draftRecipes)) parsed.draftRecipes = [];
+              if (typeof parsed.planStartDate !== 'string') parsed.planStartDate = '';
+              if (typeof parsed.planConfirmed !== 'boolean') parsed.planConfirmed = false;
               parsed.shoppingList = (parsed.shoppingList || []).map(it => ({
                 ...it,
                 prices: it.prices || estimatePricesForItem(it.name)
@@ -1575,7 +1603,7 @@
       function getTargetServings() { return Number(state.targetServings) || DEFAULT_SERVINGS; }
 
       function getRecipeById(id) {
-        return state.recipes.find(r => r.id === id) || null;
+        return state.recipes.find(r => r.id === id) || (state.draftRecipes || []).find(r => r.id === id) || null;
       }
 
       function getAllStores() {
@@ -1822,6 +1850,242 @@
         showToast('Nuevo plan semanal generado para 4', 'sparkles');
       }
 
+      function getDefaultPlanStartDate() {
+        const now = new Date();
+        const day = now.getDay();
+        const diff = day === 1 ? 0 : ((8 - day) % 7);
+        now.setDate(now.getDate() + diff);
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatPlanDateRange(startStr) {
+        if (!startStr) return 'Elegí una fecha de inicio';
+        const parts = startStr.split('-').map(Number);
+        if (parts.length !== 3) return startStr;
+        const start = new Date(parts[0], parts[1] - 1, parts[2]);
+        const end = new Date(start);
+        end.setDate(end.getDate() + 6);
+        const opts = { weekday: 'short', day: 'numeric', month: 'short' };
+        return `${start.toLocaleDateString('es-AR', opts)} → ${end.toLocaleDateString('es-AR', opts)}`;
+      }
+
+      function updatePlanMetaUI() {
+        if (!state.planStartDate) state.planStartDate = getDefaultPlanStartDate();
+        const dateInp = document.getElementById('plan-start-date');
+        const rangeLbl = document.getElementById('plan-range-label');
+        const statusBadge = document.getElementById('plan-status-badge');
+        const draftBadge = document.getElementById('draft-recipes-badge');
+        if (dateInp && dateInp.value !== state.planStartDate) dateInp.value = state.planStartDate;
+        if (rangeLbl) rangeLbl.textContent = formatPlanDateRange(state.planStartDate);
+        if (statusBadge) {
+          if (state.planConfirmed) {
+            statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-sageSoft text-sage whitespace-nowrap';
+            statusBadge.textContent = 'Plan confirmado';
+          } else {
+            statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-accentSoft text-accent whitespace-nowrap';
+            statusBadge.textContent = 'Borrador sin confirmar';
+          }
+        }
+        const draftCount = (state.draftRecipes || []).length;
+        if (draftBadge) {
+          if (draftCount > 0 && !state.planConfirmed) {
+            draftBadge.textContent = `${draftCount} receta${draftCount === 1 ? '' : 's'} nueva${draftCount === 1 ? '' : 's'} en borrador`;
+            draftBadge.classList.remove('hidden');
+          } else {
+            draftBadge.classList.add('hidden');
+          }
+        }
+      }
+
+      function confirmWeeklyPlan() {
+        if (!state.planStartDate) state.planStartDate = getDefaultPlanStartDate();
+        const usedIdsInPlan = new Set();
+        DAYS.forEach(d => {
+          const dp = state.mealPlan[d.key] || {};
+          MEALS.forEach(m => { if (dp[m.key]) usedIdsInPlan.add(dp[m.key]); });
+        });
+        if (usedIdsInPlan.size === 0) {
+          showToast('Primero armá o pedile un plan al Chef', 'info');
+          return;
+        }
+
+        // Guardar y acumular SOLO las recetas del plan confirmado
+        let savedNewCount = 0;
+        const existingTitles = new Set(state.recipes.map(r => r.title.trim().toLowerCase()));
+        const idRemap = {};
+        (state.draftRecipes || []).forEach(dr => {
+          if (!usedIdsInPlan.has(dr.id)) return;
+          const normTitle = String(dr.title || '').trim().toLowerCase();
+          if (existingTitles.has(normTitle)) {
+            const match = state.recipes.find(r => r.title.trim().toLowerCase() === normTitle);
+            if (match) idRemap[dr.id] = match.id;
+            return;
+          }
+          const cleanRecipe = { ...dr };
+          delete cleanRecipe._isDraft;
+          cleanRecipe.source = 'Chef IA';
+          state.recipes.unshift(cleanRecipe);
+          existingTitles.add(normTitle);
+          savedNewCount++;
+        });
+
+        if (Object.keys(idRemap).length) {
+          DAYS.forEach(d => {
+            MEALS.forEach(m => {
+              const cur = state.mealPlan[d.key]?.[m.key];
+              if (cur && idRemap[cur]) state.mealPlan[d.key][m.key] = idRemap[cur];
+            });
+          });
+        }
+
+        state.draftRecipes = [];
+        state.planConfirmed = true;
+        state.planConfirmedAt = new Date().toISOString();
+
+        // Renovar la lista de compras con los ingredientes del plan confirmado
+        state.shoppingList = [];
+        const ts = getTargetServings();
+        const rangeShort = formatPlanDateRange(state.planStartDate);
+        DAYS.forEach(d => {
+          const dp = state.mealPlan[d.key] || {};
+          MEALS.forEach(m => {
+            const r = getRecipeById(dp[m.key]);
+            if (r && Array.isArray(r.ingredients)) {
+              const scale = ts / (r.servings || DEFAULT_SERVINGS);
+              r.ingredients.forEach(ing => {
+                const qtyStr = ing.qty ? `${formatQty(Number(ing.qty) * scale)} ${ing.unit || ''}`.trim() : (ing.unit || '');
+                addOrMergeShoppingItem(ing.name, qtyStr, ing.aisle || 'Otros', `${d.label} · ${ts} porc.`);
+              });
+            }
+          });
+        });
+
+        saveState();
+        updateNavUI();
+        renderPlannerView();
+        const itemsCount = state.shoppingList.length;
+        showToast(`Plan confirmado (${rangeShort}): ${savedNewCount} receta${savedNewCount === 1 ? '' : 's'} guardada${savedNewCount === 1 ? '' : 's'} y ${itemsCount} productos en compras`, 'check-circle-2');
+      }
+
+      async function handleChefSubmit(promptText) {
+        const clean = String(promptText || '').trim();
+        if (!clean) return;
+
+        const servMatch = clean.match(/(?:para|somos)\s*(\d{1,2})\s*(?:pers|persona|personas|porc|porciones|comensales)?/i);
+        if (servMatch) {
+          const n = parseInt(servMatch[1], 10);
+          if (n >= 1 && n <= 20) state.targetServings = n;
+        }
+
+        state.chefMessages.push({ role: 'user', text: clean });
+        state.chefMessages.push({ role: 'ai', text: 'Pensando y cocinando ideas…' });
+        renderChefPanel();
+
+        const submitBtn = document.getElementById('chef-submit-btn');
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+          const resp = await fetch('/api/chef', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: clean,
+              history: state.chefMessages.slice(0, -1).slice(-10),
+              targetServings: getTargetServings(),
+              startDate: state.planStartDate || getDefaultPlanStartDate(),
+              recipes: state.recipes,
+              currentPlan: state.mealPlan,
+              usedRecipeIds: state.usedRecipeIds,
+              discardedRecipeIds: state.discardedRecipeIds
+            })
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+
+          state.chefMessages.pop();
+          state.chefMessages.push({
+            role: 'ai',
+            text: data.reply || '¡Listo! Revisá la propuesta del plan y confirmalo cuando te cierre.'
+          });
+
+          if (data.targetServings && Number(data.targetServings) >= 1 && Number(data.targetServings) <= 20) {
+            state.targetServings = Number(data.targetServings);
+          }
+
+          if (data.mealPlan && typeof data.mealPlan === 'object') {
+            const incomingDrafts = Array.isArray(data.newRecipes) ? data.newRecipes : [];
+            const idMap = {};
+            const staged = [];
+            incomingDrafts.forEach(nr => {
+              if (!nr || !nr.title) return;
+              const newId = uid('draft');
+              if (nr.id) idMap[nr.id] = newId;
+              staged.push({
+                id: newId,
+                title: String(nr.title),
+                description: String(nr.description || ''),
+                category: String(nr.category || 'Rápidas'),
+                mealTypes: Array.isArray(nr.mealTypes) && nr.mealTypes.length ? nr.mealTypes : ['almuerzo', 'cena'],
+                difficulty: String(nr.difficulty || 'Fácil'),
+                time: Number(nr.time) || 30,
+                calories: Number(nr.calories) || 450,
+                servings: Number(nr.servings) || getTargetServings(),
+                image: nr.image && PRESET_IMAGES[nr.image] ? nr.image : 'chicken',
+                tags: Array.isArray(nr.tags) ? nr.tags : ['Familiar'],
+                ingredients: Array.isArray(nr.ingredients) ? nr.ingredients : [],
+                steps: Array.isArray(nr.steps) ? nr.steps : [],
+                favorite: false,
+                source: 'Chef IA (borrador)',
+                _isDraft: true
+              });
+            });
+
+            state.draftRecipes = [...staged, ...(state.draftRecipes || [])].slice(0, 40);
+
+            const normalizedPlan = {};
+            const newlyUsed = [];
+            DAYS.forEach(d => {
+              const dp = data.mealPlan[d.key] || {};
+              normalizedPlan[d.key] = {};
+              MEALS.forEach(m => {
+                const rawId = dp[m.key] || null;
+                const finalId = rawId && idMap[rawId] ? idMap[rawId] : rawId;
+                normalizedPlan[d.key][m.key] = (finalId && getRecipeById(finalId)) ? finalId : null;
+                if (normalizedPlan[d.key][m.key]) newlyUsed.push(normalizedPlan[d.key][m.key]);
+              });
+            });
+
+            state.mealPlan = normalizedPlan;
+            state.usedRecipeIds = [...new Set([...newlyUsed, ...state.usedRecipeIds])].slice(0, 18);
+            state.planConfirmed = false;
+            showToast('Propuesta lista · Revisá y tocá Confirmar plan', 'sparkles');
+          }
+          saveState();
+          renderPlannerView();
+        } catch (err) {
+          state.chefMessages.pop();
+          const wantsPlan = /arm[aá]|plan|seman|men[uú]|cambiar|gener|econ[oó]m|vegetar|r[aá]pid|sin pescado|pasta/i.test(clean);
+          if (wantsPlan) {
+            generateAIPlan(clean);
+            state.planConfirmed = false;
+            saveState();
+            renderPlannerView();
+          } else {
+            state.chefMessages.push({
+              role: 'ai',
+              text: 'En esta vista previa no está conectado el servidor de Gemini, así que no puedo charlar libremente todavía. En tu app publicada en Vercel sí charlo en vivo y creo recetas nuevas para el borrador. Probá pedirme: "Armá un plan vegetariano sin pescado".'
+            });
+            saveState();
+            renderChefPanel();
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      }
+
       // ---- PLANNER VIEW ----
       function renderPlannerView() {
         renderChefPanel();
@@ -1847,6 +2111,7 @@
         document.getElementById('stat-planned-count').textContent = plannedCount;
         document.getElementById('stat-days-covered').textContent = `${daysCovered}/7`;
         document.getElementById('stat-avg-cal').textContent = plannedCount > 0 ? `${Math.round(totalCal / plannedCount)} kcal` : '0 kcal';
+        updatePlanMetaUI();
 
         const grid = document.getElementById('planner-grid');
         grid.innerHTML = DAYS.map(d => {
@@ -1866,21 +2131,23 @@
                         <div class="flex items-center justify-between text-[10px] font-semibold text-muted uppercase tracking-wide mb-1.5">
                           <span class="flex items-center gap-1"><i data-lucide="${m.icon}" class="w-3 h-3 text-accent"></i> ${m.label}</span>
                           <div class="flex items-center gap-1">
-                            <button data-var-day="${d.key}" data-var-meal="${m.key}" class="open-variants-btn p-1 rounded-full hover:bg-white text-accent transition-colors" title="Cambiar por variante similar">
-                              <i data-lucide="repeat-2" class="w-3.5 h-3.5"></i>
-                            </button>
                             <button data-day="${d.key}" data-meal="${m.key}" class="remove-plan-btn p-1 rounded-full hover:bg-white hover:text-red-600 transition-colors" title="Quitar">
                               <i data-lucide="x" class="w-3 h-3"></i>
                             </button>
                           </div>
                         </div>
-                        <button data-open-recipe="${r.id}" class="open-planned-recipe w-full text-left flex items-center gap-2">
+                        <button data-open-recipe="${r.id}" data-open-day="${d.key}" data-open-meal="${m.key}" class="open-planned-recipe w-full text-left flex items-center gap-2">
                           ${renderThumbHtml(r.image, "w-10 h-10 rounded-xl text-xl")}
-                          <div class="min-w-0">
+                          <div class="min-w-0 flex-1">
                             <p class="text-xs font-semibold text-ink line-clamp-2 leading-tight">${escapeHtml(r.title)}</p>
-                            <p class="text-[10px] text-muted mt-0.5">${r.time} min · ${getTargetServings()} porc.</p>
+                            <p class="text-[10px] text-muted mt-0.5">${r.time} min · ${getTargetServings()} porc.${r._isDraft ? ' · <span class="text-amber-700 font-semibold">Nueva</span>' : ''}</p>
                           </div>
                         </button>
+                        <div class="mt-1.5 pt-1.5 border-t border-black/5 flex items-center justify-end">
+                          <button type="button" data-var-day="${d.key}" data-var-meal="${m.key}" class="open-variants-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white hover:bg-accent hover:text-white text-[10px] font-semibold text-accent shadow-sm transition-colors">
+                            <i data-lucide="repeat-2" class="w-3 h-3"></i> Variantes
+                          </button>
+                        </div>
                       </div>
                     `;
                   }
@@ -1914,7 +2181,7 @@
           });
         });
         grid.querySelectorAll('.open-planned-recipe').forEach(btn => {
-          btn.addEventListener('click', () => openRecipeDetail(btn.dataset.openRecipe));
+          btn.addEventListener('click', () => openRecipeDetail(btn.dataset.openRecipe, btn.dataset.openDay || null, btn.dataset.openMeal || null));
         });
 
         lucide.createIcons();
@@ -1932,7 +2199,7 @@
         document.getElementById('variants-current-label').textContent = `${dayObj.full} ${mealObj.label}: ${current.title}`;
 
         // Rank similar recipes (same mealType or same category, exclude current and discarded)
-        const similar = state.recipes
+        const similar = [...state.recipes, ...(state.draftRecipes || [])]
           .filter(r => r.id !== current.id && !state.discardedRecipeIds.includes(r.id))
           .map(r => {
             let score = 0;
@@ -2875,10 +3142,14 @@
       }
 
       // ---- RECIPE DETAIL MODAL (DEFAULT 4 SERVINGS) ----
-      function openRecipeDetail(id) {
+      let currentDetailSlot = null;
+      let detailVariantsOpen = false;
+      function openRecipeDetail(id, dayKey = null, mealKey = null) {
         const r = getRecipeById(id);
         if (!r) return;
         currentDetailRecipeId = id;
+        currentDetailSlot = (dayKey && mealKey) ? { dayKey, mealKey } : null;
+        detailVariantsOpen = false;
         currentDetailServings = getTargetServings();
         detailCheckedIngs = {};
         renderRecipeDetail();
@@ -2931,6 +3202,9 @@
               <button id="detail-cook-btn" class="flex-1 min-w-[150px] bg-accent hover:bg-accentDark text-white font-semibold py-2.5 px-5 rounded-full flex items-center justify-center gap-2 transition-colors shadow-sm">
                 <i data-lucide="play" class="w-4 h-4 fill-white"></i> Modo cocina
               </button>
+              <button id="detail-variants-btn" class="bg-accentSoft hover:bg-accent hover:text-white text-accent font-semibold text-sm py-2.5 px-4 rounded-full flex items-center gap-1.5 transition-colors">
+                <i data-lucide="repeat-2" class="w-4 h-4"></i> Variantes
+              </button>
               <button id="detail-plan-btn" class="bg-canvas hover:bg-black/10 text-ink font-semibold text-sm py-2.5 px-4 rounded-full flex items-center gap-1.5 transition-colors">
                 <i data-lucide="calendar-plus" class="w-4 h-4"></i> Planificar
               </button>
@@ -2938,6 +3212,7 @@
                 <i data-lucide="${isDiscarded ? 'rotate-ccw' : 'ban'}" class="w-4 h-4"></i> ${isDiscarded ? 'Restaurar' : 'Descartar'}
               </button>
             </div>
+            <div id="detail-variants-panel" class="${detailVariantsOpen ? '' : 'hidden'} bg-canvas/70 rounded-2xl p-3.5 space-y-2 border border-black/5"></div>
 
             <div>
               <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -3026,6 +3301,58 @@
         });
         content.querySelector('#detail-cook-btn').addEventListener('click', () => openCookMode(r.id, currentDetailServings));
         content.querySelector('#detail-plan-btn').addEventListener('click', () => openQuickPlanModal(r.id));
+        const detailVarBtn = content.querySelector('#detail-variants-btn');
+        const detailVarPanel = content.querySelector('#detail-variants-panel');
+        if (detailVarBtn && detailVarPanel) {
+          const fillDetailVariants = () => {
+            const pool = [...state.recipes, ...(state.draftRecipes || [])]
+              .filter(x => x && x.id !== r.id && !state.discardedRecipeIds.includes(x.id));
+            const similar = pool.map(x => {
+              let score = 0;
+              if (x.category === r.category) score += 3;
+              const sharedTypes = (x.mealTypes || []).filter(t => (r.mealTypes || []).includes(t)).length;
+              score += sharedTypes * 2;
+              const sharedTags = (x.tags || []).filter(t => (r.tags || []).includes(t)).length;
+              score += sharedTags;
+              if (Math.abs((x.time || 30) - (r.time || 30)) <= 10) score += 1;
+              return { recipe: x, score };
+            }).sort((a, b) => b.score - a.score).slice(0, 6);
+
+            detailVarPanel.innerHTML = `<p class="text-xs font-bold text-ink mb-2">Variantes similares${currentDetailSlot ? ' (tocá para reemplazar en el plan)' : ' (tocá para ver)'}:</p>` +
+              (similar.length ? similar.map(({ recipe: s }) => `
+                <button type="button" data-dvar-id="${s.id}" class="dvar-item w-full flex items-center gap-2.5 p-2 rounded-xl bg-white hover:bg-accentSoft/70 transition-colors text-left shadow-sm">
+                  ${renderThumbHtml(s.image, "w-10 h-10 rounded-lg text-xl")}
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-ink truncate">${escapeHtml(s.title)}</p>
+                    <p class="text-[11px] text-muted">${escapeHtml(s.category)} · ${s.time} min · ${s.calories || 0} kcal</p>
+                  </div>
+                  <span class="text-[11px] font-semibold text-accent shrink-0">${currentDetailSlot ? 'Reemplazar' : 'Ver'}</span>
+                </button>`).join('') : `<p class="text-xs text-muted">No hay otras variantes disponibles todavía.</p>`);
+
+            detailVarPanel.querySelectorAll('.dvar-item').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const newId = btn.dataset.dvarId;
+                if (currentDetailSlot) {
+                  state.mealPlan[currentDetailSlot.dayKey][currentDetailSlot.mealKey] = newId;
+                  if (!state.usedRecipeIds.includes(newId)) state.usedRecipeIds.unshift(newId);
+                  state.planConfirmed = false;
+                  saveState();
+                  renderPlannerView();
+                  openRecipeDetail(newId, currentDetailSlot.dayKey, currentDetailSlot.mealKey);
+                  showToast('Comida reemplazada por variante similar');
+                } else {
+                  openRecipeDetail(newId);
+                }
+              });
+            });
+          };
+          if (detailVariantsOpen) fillDetailVariants();
+          detailVarBtn.addEventListener('click', () => {
+            detailVariantsOpen = !detailVariantsOpen;
+            detailVarPanel.classList.toggle('hidden', !detailVariantsOpen);
+            if (detailVariantsOpen) fillDetailVariants();
+          });
+        }
         content.querySelector('#detail-col-btn').addEventListener('click', () => openAssignColModal(r.id));
         content.querySelector('#detail-edit-btn').addEventListener('click', () => { closeRecipeDetail(); openAddRecipeModal(r); });
         content.querySelector('#detail-delete-btn').addEventListener('click', () => {
@@ -3776,8 +4103,20 @@
           const txt = inp.value.trim();
           if (!txt) { showToast('Escribí alguna indicación para el Chef IA', 'info'); return; }
           inp.value = '';
-          generateAIPlan(txt);
+          handleChefSubmit(txt);
         });
+        const planDateInp = document.getElementById('plan-start-date');
+        if (planDateInp) {
+          planDateInp.addEventListener('change', (e) => {
+            state.planStartDate = e.target.value;
+            saveState();
+            updatePlanMetaUI();
+          });
+        }
+        const confirmPlanBtn = document.getElementById('confirm-plan-btn');
+        if (confirmPlanBtn) {
+          confirmPlanBtn.addEventListener('click', confirmWeeklyPlan);
+        }
         document.getElementById('toggle-memory-drawer-btn').addEventListener('click', () => {
           memoryExpanded = !memoryExpanded;
           renderChefPanel();
