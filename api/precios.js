@@ -2,6 +2,9 @@
 // Cadenas incluidas (7 supermercados de Argentina / AMBA):
 // - VTEX: Carrefour, Disco, Jumbo, Vea, Día y ChangoMás (Más Online)
 // - Coto Digital: vía Constructor.io si definís COTO_CONSTRUCTOR_KEY en Vercel
+// Devuelve:
+//   - prices / matches (primer resultado por cadena, compatible con uso directo)
+//   - groups (todos los productos agrupados por EAN o nombre normalizado, con $/kg o $/L)
 
 const VTEX_STORES = [
   { key: 'carrefour', name: 'Carrefour', baseUrl: 'https://www.carrefour.com.ar' },
@@ -12,35 +15,86 @@ const VTEX_STORES = [
   { key: 'changomas', name: 'ChangoMás', baseUrl: 'https://www.masonline.com.ar' }
 ];
 
+function extractUnitInfo(name, price) {
+  if (!name || !price) return { unitPrice: null, unitLabel: null, amountLabel: null };
+  const s = String(name).toLowerCase().replace(',', '.');
+  // Match volume (ml, l, lt, litros) or weight (g, gr, kg)
+  const m = s.match(/(\d+(?:\.\d+)?)\s*(ml|cc|l|lt|lts|litro|litros|kg|kilo|kilos|g|gr|grs|gramos)\b/i);
+  if (!m) return { unitPrice: null, unitLabel: null, amountLabel: null };
+  const val = parseFloat(m[1]);
+  const rawUnit = m[2].toLowerCase();
+  if (!val || val <= 0) return { unitPrice: null, unitLabel: null, amountLabel: null };
+
+  if (['ml', 'cc'].includes(rawUnit)) {
+    const liters = val / 1000;
+    return { unitPrice: Math.round(price / liters), unitLabel: 'L', amountLabel: `${val} ml` };
+  }
+  if (['l', 'lt', 'lts', 'litro', 'litros'].includes(rawUnit)) {
+    return { unitPrice: Math.round(price / val), unitLabel: 'L', amountLabel: `${val} L` };
+  }
+  if (['g', 'gr', 'grs', 'gramos'].includes(rawUnit)) {
+    const kg = val / 1000;
+    return { unitPrice: Math.round(price / kg), unitLabel: 'kg', amountLabel: `${val} g` };
+  }
+  if (['kg', 'kilo', 'kilos'].includes(rawUnit)) {
+    return { unitPrice: Math.round(price / val), unitLabel: 'kg', amountLabel: `${val} kg` };
+  }
+  return { unitPrice: null, unitLabel: null, amountLabel: null };
+}
+
+function normalizeNameKey(name) {
+  return String(name || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .slice(0, 5)
+    .join(' ');
+}
+
 async function searchVtex(store, query) {
   try {
-    const endpoint = `${store.baseUrl}/api/catalog_system/pub/products/search/${encodeURIComponent(query)}?_from=0&_to=2`;
+    const endpoint = `${store.baseUrl}/api/catalog_system/pub/products/search/${encodeURIComponent(query)}?_from=0&_to=11`;
     const r = await fetch(endpoint, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; BuenPlato/1.0)',
         'Accept': 'application/json'
       }
     });
-    if (!r.ok) return { key: store.key, error: `HTTP ${r.status}`, match: null };
+    if (!r.ok) return { key: store.key, name: store.name, error: `HTTP ${r.status}`, items: [] };
     const items = await r.json();
-    if (!Array.isArray(items) || !items.length) return { key: store.key, match: null };
-    const first = items[0];
-    const offer = first?.items?.[0]?.sellers?.[0]?.commertialOffer;
-    // En Jumbo, Disco y Vea PriceWithoutDiscount viene siempre en pesos
-    const price = offer?.Price || offer?.PriceWithoutDiscount || null;
-    if (!price || price <= 0) return { key: store.key, match: null };
-    return {
-      key: store.key,
-      match: {
-        price: Math.round(price),
-        name: first.productName,
-        brand: first.brand || '',
-        ean: first?.items?.[0]?.ean || '',
-        link: first.link || store.baseUrl
-      }
-    };
+    if (!Array.isArray(items) || !items.length) return { key: store.key, name: store.name, items: [] };
+
+    const parsed = items.map(prod => {
+      const sku = prod?.items?.[0];
+      const offer = sku?.sellers?.[0]?.commertialOffer;
+      // En Jumbo, Disco y Vea PriceWithoutDiscount viene siempre en pesos
+      const rawPrice = offer?.Price || offer?.PriceWithoutDiscount || 0;
+      const price = rawPrice > 0 ? Math.round(rawPrice) : null;
+      if (!price) return null;
+      const pName = prod.productName || '';
+      const unitInfo = extractUnitInfo(pName, price);
+      return {
+        storeKey: store.key,
+        storeName: store.name,
+        name: pName,
+        brand: prod.brand || '',
+        ean: sku?.ean ? String(sku.ean).trim() : '',
+        price,
+        unitPrice: unitInfo.unitPrice,
+        unitLabel: unitInfo.unitLabel,
+        amountLabel: unitInfo.amountLabel,
+        available: offer?.IsAvailable !== false && (offer?.AvailableQuantity ?? 1) > 0,
+        link: prod.link || store.baseUrl
+      };
+    }).filter(Boolean);
+
+    return { key: store.key, name: store.name, items: parsed };
   } catch (err) {
-    return { key: store.key, error: String(err), match: null };
+    return { key: store.key, name: store.name, error: String(err), items: [] };
   }
 }
 
@@ -50,34 +104,46 @@ async function searchCoto(query) {
   if (!constructorKey) {
     return {
       key: 'coto',
+      name: 'Coto',
       note: 'Configurá COTO_CONSTRUCTOR_KEY en Vercel para consultar Coto Digital.',
-      match: null
+      items: []
     };
   }
 
   try {
-    const url = `https://ac.cnstrc.com/search/${encodeURIComponent(query)}?key=${encodeURIComponent(constructorKey)}&num_results_per_page=3`;
+    const url = `https://ac.cnstrc.com/search/${encodeURIComponent(query)}?key=${encodeURIComponent(constructorKey)}&num_results_per_page=12`;
     const r = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BuenPlato/1.0)' }
     });
-    if (!r.ok) return { key: 'coto', error: `HTTP ${r.status}`, match: null };
+    if (!r.ok) return { key: 'coto', name: 'Coto', error: `HTTP ${r.status}`, items: [] };
     const data = await r.json();
-    const first = data?.response?.results?.[0];
-    if (!first) return { key: 'coto', match: null };
-    const d = first.data || {};
-    const storePrice = d?.[`precio_lista_${storeId}`] ?? d?.price ?? d?.listPrice ?? null;
-    const price = Number(storePrice);
-    if (!price || price <= 0) return { key: 'coto', match: null };
-    return {
-      key: 'coto',
-      match: {
-        price: Math.round(price),
-        name: first.value || d.name || query,
+    const results = data?.response?.results || [];
+
+    const parsed = results.map(entry => {
+      const d = entry.data || {};
+      const storePrice = d?.[`precio_lista_${storeId}`] ?? d?.price ?? d?.listPrice ?? null;
+      const price = Number(storePrice) > 0 ? Math.round(Number(storePrice)) : null;
+      if (!price) return null;
+      const pName = entry.value || d.name || query;
+      const unitInfo = extractUnitInfo(pName, price);
+      return {
+        storeKey: 'coto',
+        storeName: 'Coto',
+        name: pName,
+        brand: d.brand || '',
+        ean: d.ean ? String(d.ean).trim() : '',
+        price,
+        unitPrice: unitInfo.unitPrice,
+        unitLabel: unitInfo.unitLabel,
+        amountLabel: unitInfo.amountLabel,
+        available: true,
         link: d.url ? `https://www.cotodigital.com.ar${d.url}` : 'https://www.cotodigital.com.ar'
-      }
-    };
+      };
+    }).filter(Boolean);
+
+    return { key: 'coto', name: 'Coto', items: parsed };
   } catch (err) {
-    return { key: 'coto', error: String(err), match: null };
+    return { key: 'coto', name: 'Coto', error: String(err), items: [] };
   }
 }
 
@@ -98,19 +164,79 @@ export default async function handler(req, res) {
 
   const prices = {};
   const matches = {};
-  const errors = {};
+  const notes = {};
+  const groupMap = new Map();
 
-  results.forEach(r => {
-    prices[r.key] = r.match?.price ?? null;
-    matches[r.key] = r.match ?? null;
-    if (r.error) errors[r.key] = r.error;
-    if (r.note) errors[r.key] = r.note;
+  results.forEach(resStore => {
+    const first = resStore.items[0] || null;
+    prices[resStore.key] = first?.price ?? null;
+    matches[resStore.key] = first;
+    if (resStore.error) notes[resStore.key] = resStore.error;
+    if (resStore.note) notes[resStore.key] = resStore.note;
+
+    resStore.items.forEach(it => {
+      const groupId = it.ean ? `ean:${it.ean}` : `name:${normalizeNameKey(it.name)}`;
+      if (!groupMap.has(groupId)) {
+        groupMap.set(groupId, {
+          id: groupId,
+          name: it.name,
+          brand: it.brand || '',
+          ean: it.ean || '',
+          unitLabel: it.unitLabel || null,
+          amountLabel: it.amountLabel || null,
+          offersByStore: {}
+        });
+      }
+      const g = groupMap.get(groupId);
+      // Si la misma cadena trae duplicados, conservar el más barato
+      const prev = g.offersByStore[it.storeKey];
+      if (!prev || it.price < prev.price) {
+        g.offersByStore[it.storeKey] = {
+          storeKey: it.storeKey,
+          storeName: it.storeName,
+          price: it.price,
+          unitPrice: it.unitPrice,
+          unitLabel: it.unitLabel,
+          available: it.available,
+          link: it.link
+        };
+      }
+      if (!g.brand && it.brand) g.brand = it.brand;
+      if (!g.unitLabel && it.unitLabel) g.unitLabel = it.unitLabel;
+      if (!g.amountLabel && it.amountLabel) g.amountLabel = it.amountLabel;
+    });
   });
+
+  const groups = Array.from(groupMap.values()).map(g => {
+    const offers = Object.values(g.offersByStore).sort((a, b) => a.price - b.price);
+    const minPrice = offers[0]?.price ?? 0;
+    const maxPrice = offers[offers.length - 1]?.price ?? minPrice;
+    const unitPrices = offers.map(o => o.unitPrice).filter(v => v && v > 0);
+    const minUnitPrice = unitPrices.length ? Math.min(...unitPrices) : null;
+    return {
+      id: g.id,
+      name: g.name,
+      brand: g.brand,
+      ean: g.ean,
+      unitLabel: g.unitLabel,
+      amountLabel: g.amountLabel,
+      minPrice,
+      maxPrice,
+      savings: Math.max(0, maxPrice - minPrice),
+      minUnitPrice,
+      offers
+    };
+  }).sort((a, b) => {
+    // Priorizar productos presentes en más supermercados, luego menor precio
+    if (b.offers.length !== a.offers.length) return b.offers.length - a.offers.length;
+    return a.minPrice - b.minPrice;
+  }).slice(0, 40);
 
   return res.status(200).json({
     query: q,
     prices,
     matches,
-    ...(Object.keys(errors).length ? { notes: errors } : {})
+    groups,
+    ...(Object.keys(notes).length ? { notes } : {})
   });
 }
