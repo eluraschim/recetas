@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Buen Plato</title>
+  <meta name="theme-color" content="#B85332" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Buen Plato" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&family=Syne:wght@800&display=swap" rel="stylesheet" />
@@ -79,6 +87,11 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-2.5 flex flex-col gap-2.5">
       <!-- Centered Brand Row -->
       <div class="relative flex items-center justify-center min-h-[40px]">
+        <button id="pwa-install-btn" type="button" class="hidden absolute left-0 shrink-0 bg-accentSoft hover:bg-accent hover:text-white text-accent text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1 transition-all shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Instalar app</span>
+          <span class="sm:hidden">App</span>
+        </button>
         <button id="brand-btn" class="focus:outline-none group flex items-baseline gap-2 select-none" aria-label="Buen Plato">
           <span class="font-serifItalic italic text-3xl sm:text-4xl font-semibold text-sage leading-none group-hover:opacity-85 transition-opacity">Buen</span>
           <span class="font-displayWide text-2xl sm:text-3xl font-extrabold tracking-wide text-accent uppercase leading-none group-hover:opacity-90 transition-opacity">PLATO</span>
@@ -2214,6 +2227,88 @@
         lucide.createIcons();
       }
 
+      // ---- CULINARY SIMILARITY MATCHER ----
+      function detectRecipeFamily(r) {
+        const text = `${r.title || ''} ${r.category || ''}`.toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (/(milanesa|suprema|bife|peceto|nalga|cuadril|lomo|asado|churrasco|hamburguesa|albondiga|estofado|carne|vacio|matambre|costilla|cerdo|bondiola)/.test(text)) {
+          return /(pollo|suprema|pechuga)/.test(text) ? 'aves' : 'carnes';
+        }
+        if (/(pollo|pechuga|muslo|pata|aves|wok de pollo|fajita de pollo)/.test(text)) return 'aves';
+        if (/(salmon|pescado|merluza|atun|trucha|filet|langostino|camaron)/.test(text)) return 'pescados';
+        if (/(fideo|pasta|noqui|raviol|sorrentino|spaghetti|tallarin|penne|lasana|canelones|macarron)/.test(text)) return 'pastas';
+        if (/(arroz|risotto|paella|guiso|lenteja|poroto|garbanzo|polenta|couscous|quinoa)/.test(text)) return 'arroces_guisos';
+        if (/(pizza|tarta|empanada|sandwich|wrap|tostado|burger|burrito|taco|quesadilla|panini)/.test(text)) return 'masas_rapidas';
+        if (/(sopa|crema de|caldo|gazpacho)/.test(text)) return 'sopas';
+        if (/(ensalada|poke|bowl|budin de verdura|tortilla|revuelto|omelette|wok de verdura)/.test(text)) return 'ensaladas_huevos';
+        if (/(desayuno|merienda|tostada|avena|granola|yogur|panqueque|waffle|smoothie|licuado|cafe|mate)/.test(text)) return 'desayunos';
+        if (/(postre|torta|brownie|flan|helado|galletita|mousse|compota|budin)/.test(text)) return 'postres';
+        if (r.category === 'Aves') return 'aves';
+        if (r.category === 'Carnes') return 'carnes';
+        if (r.category === 'Pescados') return 'pescados';
+        if (r.category === 'Pastas') return 'pastas';
+        if (r.category === 'Arroces') return 'arroces_guisos';
+        if (r.category === 'Ensaladas') return 'ensaladas_huevos';
+        if (r.category === 'Sopas') return 'sopas';
+        if (r.category === 'Desayunos') return 'desayunos';
+        return 'general';
+      }
+
+      function areFamiliesCompatible(f1, f2) {
+        if (f1 === f2) return true;
+        // Proteínas principales compatibles entre sí (ej: milanesa de carne <-> milanesa de pollo / bife)
+        if (['carnes', 'aves'].includes(f1) && ['carnes', 'aves'].includes(f2)) return true;
+        if (['aves', 'pescados'].includes(f1) && ['aves', 'pescados'].includes(f2)) return true;
+        // Nunca mezclar carnes/milanesas/pollos con pastas o desayunos
+        return false;
+      }
+
+      function extractKeyIngredients(r) {
+        const stop = new Set(['sal', 'pimienta', 'aceite', 'agua', 'ajo', 'cebolla', 'azucar', 'perejil', 'oregano', 'limon', 'manteca', 'condimento', 'cantidad', 'c/n', 'pizca']);
+        return (r.ingredients || [])
+          .map(i => String(i.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, ' ').trim())
+          .flatMap(s => s.split(/\s+/))
+          .filter(w => w.length >= 4 && !stop.has(w));
+      }
+
+      function getSimilarRecipes(current, mealKey = null) {
+        const curFamily = detectRecipeFamily(current);
+        const curIngs = new Set(extractKeyIngredients(current));
+        const curIsMilanesa = /milanesa|suprema|napolitana/.test((current.title || '').toLowerCase());
+        const pool = [...state.recipes, ...(state.draftRecipes || [])]
+          .filter(r => r && r.id !== current.id && !state.discardedRecipeIds.includes(r.id));
+
+        return pool.map(r => {
+          const rFamily = detectRecipeFamily(r);
+          // Excluir familias incompatibles (ej: si es milanesa/carne, no sugerir fideos ni postres)
+          if (curFamily !== 'general' && rFamily !== 'general' && !areFamiliesCompatible(curFamily, rFamily)) {
+            return { recipe: r, score: -1, sameFamily: false };
+          }
+          let score = 0;
+          const sameFamily = curFamily === rFamily;
+          if (sameFamily) score += 10;
+          else if (areFamiliesCompatible(curFamily, rFamily)) score += 5;
+
+          const rIsMilanesa = /milanesa|suprema|napolitana/.test((r.title || '').toLowerCase());
+          if (curIsMilanesa && rIsMilanesa) score += 6;
+
+          if (r.category === current.category) score += 4;
+          if (mealKey && (r.mealTypes || []).includes(mealKey)) score += 2;
+
+          const sharedIngs = [...new Set(extractKeyIngredients(r))].filter(w => curIngs.has(w)).length;
+          score += sharedIngs * 3;
+
+          const sharedTags = (r.tags || []).filter(t => (current.tags || []).includes(t)).length;
+          score += sharedTags;
+
+          if (Math.abs((r.time || 30) - (current.time || 30)) <= 10) score += 1;
+          return { recipe: r, score, sameFamily };
+        })
+        .filter(x => x.score >= 4)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6);
+      }
+
       // ---- VARIANTS MODAL ----
       function openVariantsModal(dayKey, mealKey) {
         const currentId = state.mealPlan[dayKey] && state.mealPlan[dayKey][mealKey];
@@ -2225,44 +2320,54 @@
         const mealObj = MEALS.find(m => m.key === mealKey);
         document.getElementById('variants-current-label').textContent = `${dayObj.full} ${mealObj.label}: ${current.title}`;
 
-        // Rank similar recipes (same mealType or same category, exclude current and discarded)
-        const similar = [...state.recipes, ...(state.draftRecipes || [])]
-          .filter(r => r.id !== current.id && !state.discardedRecipeIds.includes(r.id))
-          .map(r => {
-            let score = 0;
-            if ((r.mealTypes || []).includes(mealKey)) score += 4;
-            if (r.category === current.category) score += 3;
-            if (Math.abs(r.time - current.time) <= 10) score += 1;
-            const sharedTags = (r.tags || []).filter(t => (current.tags || []).includes(t)).length;
-            score += sharedTags;
-            return { recipe: r, score };
-          })
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 6);
-
+        const similar = getSimilarRecipes(current, mealKey);
         const list = document.getElementById('variants-list');
-        list.innerHTML = similar.map(({ recipe: r }) => `
-          <button data-swap-id="${r.id}" class="swap-variant-btn w-full flex items-center gap-3 p-2.5 rounded-2xl bg-canvas/50 hover:bg-accentSoft/70 transition-colors text-left">
-            ${renderThumbHtml(r.image, "w-12 h-12 rounded-xl text-2xl")}
-            <div class="min-w-0 flex-1">
-              <p class="font-semibold text-sm text-ink truncate">${escapeHtml(r.title)}</p>
-              <p class="text-xs text-muted">${escapeHtml(r.category)} · ${r.time} min · ${r.calories} kcal</p>
-            </div>
-            <span class="text-xs font-semibold text-accent shrink-0">Elegir</span>
-          </button>
-        `).join('');
+        if (similar.length) {
+          list.innerHTML = similar.map(({ recipe: r }) => `
+            <button data-swap-id="${r.id}" class="swap-variant-btn w-full flex items-center gap-3 p-2.5 rounded-2xl bg-canvas/50 hover:bg-accentSoft/70 transition-colors text-left">
+              ${renderThumbHtml(r.image, "w-12 h-12 rounded-xl text-2xl")}
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-sm text-ink truncate">${escapeHtml(r.title)}</p>
+                <p class="text-xs text-muted">${escapeHtml(r.category)} · ${r.time} min · ${r.calories || 0} kcal</p>
+              </div>
+              <span class="text-xs font-semibold text-accent shrink-0">Elegir</span>
+            </button>
+          `).join('') + `
+            <button type="button" id="ask-chef-variants-btn" class="w-full mt-2 py-2.5 px-4 rounded-2xl border border-dashed border-accent/40 text-accent hover:bg-accentSoft text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Pedir más variantes similares al Chef IA
+            </button>`;
+        } else {
+          list.innerHTML = `
+            <div class="p-4 text-center space-y-2.5">
+              <p class="text-sm font-semibold text-ink">Todavía no tenés otras comidas similares a “${escapeHtml(current.title)}”.</p>
+              <p class="text-xs text-muted">No te mostramos platos distintos (como fideos) para respetar el tipo de comida.</p>
+              <button type="button" id="ask-chef-variants-btn" class="bg-accent hover:bg-accentDark text-white text-xs font-semibold px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 transition-colors">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Pedir variantes al Chef IA
+              </button>
+            </div>`;
+        }
 
         list.querySelectorAll('.swap-variant-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const newId = btn.dataset.swapId;
             state.mealPlan[dayKey][mealKey] = newId;
             if (!state.usedRecipeIds.includes(newId)) state.usedRecipeIds.unshift(newId);
+            state.planConfirmed = false;
             saveState();
             document.getElementById('variants-modal').classList.add('hidden');
             renderPlannerView();
             showToast('Comida reemplazada por variante similar');
           });
         });
+
+        const askBtn = document.getElementById('ask-chef-variants-btn');
+        if (askBtn) {
+          askBtn.addEventListener('click', () => {
+            document.getElementById('variants-modal').classList.add('hidden');
+            switchView('planner');
+            handleChefSubmit(`Cambiame únicamente el ${mealObj.label} del ${dayObj.full} ("${current.title}") por una variante bien similar en tipo de plato y proteína (no pongas pastas ni algo totalmente distinto).`);
+          });
+        }
 
         document.getElementById('variants-modal').classList.remove('hidden');
         lucide.createIcons({ nodes: [document.getElementById('variants-modal')] });
@@ -3332,19 +3437,7 @@
         const detailVarPanel = content.querySelector('#detail-variants-panel');
         if (detailVarBtn && detailVarPanel) {
           const fillDetailVariants = () => {
-            const pool = [...state.recipes, ...(state.draftRecipes || [])]
-              .filter(x => x && x.id !== r.id && !state.discardedRecipeIds.includes(x.id));
-            const similar = pool.map(x => {
-              let score = 0;
-              if (x.category === r.category) score += 3;
-              const sharedTypes = (x.mealTypes || []).filter(t => (r.mealTypes || []).includes(t)).length;
-              score += sharedTypes * 2;
-              const sharedTags = (x.tags || []).filter(t => (r.tags || []).includes(t)).length;
-              score += sharedTags;
-              if (Math.abs((x.time || 30) - (r.time || 30)) <= 10) score += 1;
-              return { recipe: x, score };
-            }).sort((a, b) => b.score - a.score).slice(0, 6);
-
+            const similar = getSimilarRecipes(r, currentDetailSlot ? currentDetailSlot.mealKey : null);
             detailVarPanel.innerHTML = `<p class="text-xs font-bold text-ink mb-2">Variantes similares${currentDetailSlot ? ' (tocá para reemplazar en el plan)' : ' (tocá para ver)'}:</p>` +
               (similar.length ? similar.map(({ recipe: s }) => `
                 <button type="button" data-dvar-id="${s.id}" class="dvar-item w-full flex items-center gap-2.5 p-2 rounded-xl bg-white hover:bg-accentSoft/70 transition-colors text-left shadow-sm">
@@ -3354,7 +3447,7 @@
                     <p class="text-[11px] text-muted">${escapeHtml(s.category)} · ${s.time} min · ${s.calories || 0} kcal</p>
                   </div>
                   <span class="text-[11px] font-semibold text-accent shrink-0">${currentDetailSlot ? 'Reemplazar' : 'Ver'}</span>
-                </button>`).join('') : `<p class="text-xs text-muted">No hay otras variantes disponibles todavía.</p>`);
+                </button>`).join('') : `<p class="text-xs text-muted">Todavía no tenés otras comidas similares guardadas para “${escapeHtml(r.title)}”. Podés pedirle una variante similar al Chef IA desde el Plan Semanal.</p>`);
 
             detailVarPanel.querySelectorAll('.dvar-item').forEach(btn => {
               btn.addEventListener('click', () => {
@@ -4482,6 +4575,34 @@
       bindEvents();
       updateNavUI();
       renderActiveView();
+    })();
+  </script>
+  <script>
+    (function () {
+      if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('pwa-install-btn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          installBtn.classList.add('hidden');
+        });
+      }
+      window.addEventListener('appinstalled', () => {
+        if (installBtn) installBtn.classList.add('hidden');
+      });
     })();
   </script>
 </body>
