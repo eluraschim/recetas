@@ -73,6 +73,7 @@ Cómo decidir tu respuesta:
 7. En "image" de cada receta nueva usá ÚNICAMENTE uno de estos valores: ${validImages.join(', ')}.
 8. En "category" usá uno de: Desayunos, Carnes, Aves, Pescados, Pastas, Arroces, Ensaladas, Sopas, Vegetarianas, Rápidas.
 9. En "aisle" de cada ingrediente usá uno de: Verdulería, Carnes y pescados, Lácteos, Almacén, Panadería, Bebidas, Otros.
+10. Si el usuario menciona un local o negocio donde compra algo (ej: "la carne la compro en Res", "compro fruta en Lo de Pepe", "el pan en La Panera"), incluilo en "newStores" con su nombre limpio y el emoji de rubro adecuado: 🥩 (carnicería/pescadería), 🥦 (verdulería/frutería), 🥖 (panadería), 🌾 (dietética), 🏪 (almacén/mercado/otros). Si no menciona ningún local nuevo, devolvé "newStores": [].
 
 Respondé SOLO en JSON válido con esta estructura exacta:
 {
@@ -87,6 +88,9 @@ Respondé SOLO en JSON válido con esta estructura exacta:
     "sab": { "desayuno": "id", "almuerzo": "id", "cena": "id" },
     "dom": { "desayuno": "id", "almuerzo": "id", "cena": "id" }
   },
+  "newStores": [
+    { "name": "Res", "icon": "🥩" }
+  ],
   "newRecipes": [
     {
       "id": "new_1",
@@ -154,7 +158,8 @@ Respondé SOLO en JSON válido con esta estructura exacta:
       reply: parsed.reply || '¡Listo! Revisá la propuesta del plan y avisame si querés ajustar algo.',
       targetServings: Number(parsed.targetServings) || Number(targetServings) || 4,
       mealPlan: parsed.mealPlan && typeof parsed.mealPlan === 'object' ? parsed.mealPlan : null,
-      newRecipes: Array.isArray(parsed.newRecipes) ? parsed.newRecipes : []
+      newRecipes: Array.isArray(parsed.newRecipes) ? parsed.newRecipes : [],
+      newStores: Array.isArray(parsed.newStores) ? parsed.newStores : []
     });
   } catch (err) {
     return res.status(500).json({ error: 'Error interno en /api/chef', detail: String(err) });
