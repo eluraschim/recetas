@@ -84,22 +84,29 @@
 
   <!-- Top Navigation (Centered Option D Wordmark, No Subtitle) -->
   <header class="sticky top-0 z-40 glass border-b border-[#5E6B3C]/15 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-2.5 flex flex-col gap-2.5">
-      <!-- Centered Brand Row -->
-      <div class="relative flex items-center justify-center min-h-[40px]">
-        <button id="pwa-install-btn" type="button" class="hidden absolute left-0 shrink-0 bg-accentSoft hover:bg-accent hover:text-white text-accent text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1 transition-all shadow-sm">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Instalar app</span>
-          <span class="sm:hidden">App</span>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-2.5 flex flex-col gap-1.5">
+      <!-- Top Utility Row: Hogar (izq.) · Google (der.) -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button id="household-btn" type="button" class="shrink-0 bg-white hover:bg-sageSoft text-ink text-[11px] sm:text-xs font-semibold px-2.5 py-1 rounded-full border border-black/10 flex items-center gap-1.5 transition-all shadow-sm">
+            <span id="household-dot" class="w-2 h-2 rounded-full bg-muted/40"></span>
+            <span id="household-btn-label">Hogar</span>
+          </button>
+          <button id="pwa-install-btn" type="button" class="hidden shrink-0 bg-accentSoft hover:bg-accent hover:text-white text-accent text-[11px] font-semibold px-2 py-1 rounded-full flex items-center gap-1 transition-all shadow-sm" title="Instalar app">
+            <i data-lucide="download" class="w-3 h-3"></i>
+          </button>
+        </div>
+        <button id="header-google-btn" type="button" class="shrink-0 bg-white hover:bg-accentSoft text-ink text-[11px] sm:text-xs font-semibold px-2.5 py-1 rounded-full border border-black/10 flex items-center gap-1.5 transition-all shadow-sm">
+          <i data-lucide="log-in" class="w-3.5 h-3.5 text-accent"></i>
+          <span id="header-google-label">Google</span>
         </button>
+      </div>
+
+      <!-- Centered Brand Row (SOLO el título) -->
+      <div class="flex items-center justify-center py-0.5">
         <button id="brand-btn" class="focus:outline-none group flex items-baseline gap-2 select-none" aria-label="Buen Plato">
           <span class="font-serifItalic italic text-3xl sm:text-4xl font-semibold text-sage leading-none group-hover:opacity-85 transition-opacity">Buen</span>
           <span class="font-displayWide text-2xl sm:text-3xl font-extrabold tracking-wide text-accent uppercase leading-none group-hover:opacity-90 transition-opacity">PLATO</span>
-        </button>
-        <button id="open-add-modal-btn" class="absolute right-0 shrink-0 bg-ink hover:bg-[#3F3128] active:scale-[0.98] text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-full flex items-center gap-1.5 transition-all shadow-sm">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">Agregar receta</span>
-          <span class="sm:hidden">Nueva</span>
         </button>
       </div>
 
@@ -548,6 +555,9 @@
           <button type="button" id="search-multi-toggle" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1 ml-1">
             <i data-lucide="layers" class="w-3.5 h-3.5"></i> Solo en 2+ súpers
           </button>
+          <button type="button" id="search-promo-toggle" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1">
+            <i data-lucide="percent" class="w-3.5 h-3.5"></i> Incluir promos
+          </button>
         </div>
         <div id="search-results-count" class="text-xs font-medium text-muted"></div>
       </div>
@@ -559,9 +569,15 @@
     <section id="view-recipes" class="hidden animate-fade-up">
       <!-- Title & Search Row -->
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
-        <div>
-          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Recetas</h1>
-          <p class="text-muted text-sm sm:text-base mt-1" id="recipes-subtitle">Guardá, organizá y cociná siempre calculado para 4 personas.</p>
+        <div class="flex flex-wrap items-start justify-between gap-3 w-full lg:w-auto">
+          <div>
+            <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Recetas</h1>
+            <p class="text-muted text-sm sm:text-base mt-1" id="recipes-subtitle">Guardá, organizá y cociná siempre calculado para 4 personas.</p>
+          </div>
+          <button id="open-add-modal-btn" class="shrink-0 bg-ink hover:bg-[#3F3128] active:scale-[0.98] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full flex items-center gap-1.5 transition-all shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Nueva receta</span>
+          </button>
         </div>
 
         <div class="w-full lg:w-[400px] flex flex-col gap-2">
@@ -1524,10 +1540,16 @@
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
 
+      let hhSyncTimer = null;
+      let hhApplyingRemote = false;
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
+        if (typeof window.__buenPlatoPushHousehold === 'function' && !hhApplyingRemote) {
+          clearTimeout(hhSyncTimer);
+          hhSyncTimer = setTimeout(() => window.__buenPlatoPushHousehold(state), 900);
+        }
       }
 
       function uid(prefix) {
@@ -3705,7 +3727,8 @@
         error: '',
         mode: null, // 'live' | 'demo'
         sort: 'minPrice', // 'minPrice' | 'unitPrice' | 'savings'
-        onlyMulti: false
+        onlyMulti: false,
+        includePromos: true
       };
 
       const STORE_META_MAP = {
@@ -3755,8 +3778,8 @@
             amountLabel: '1 L',
             unitLabel: 'L',
             offers: [
-              { storeKey: 'dia', storeName: 'Día', price: 1490, unitPrice: 1490, unitLabel: 'L', available: true, link: 'https://diaonline.supermercadosdia.com.ar' },
-              { storeKey: 'carrefour', storeName: 'Carrefour', price: 1550, unitPrice: 1550, unitLabel: 'L', available: true, link: 'https://www.carrefour.com.ar' },
+              { storeKey: 'dia', storeName: 'Día', price: 1490, effectivePrice: 1490, promo: null, unitPrice: 1490, promoUnitPrice: 1490, unitLabel: 'L', available: true, link: 'https://diaonline.supermercadosdia.com.ar' },
+              { storeKey: 'carrefour', storeName: 'Carrefour', price: 1650, effectivePrice: 1100, promo: { label: '3x2', minQty: 3, effectivePrice: 1100, promoUnitPrice: 1100 }, unitPrice: 1650, promoUnitPrice: 1100, unitLabel: 'L', available: true, link: 'https://www.carrefour.com.ar' },
               { storeKey: 'disco', storeName: 'Disco', price: 1690, unitPrice: 1690, unitLabel: 'L', available: true, link: 'https://www.disco.com.ar' },
               { storeKey: 'jumbo', storeName: 'Jumbo', price: 1720, unitPrice: 1720, unitLabel: 'L', available: true, link: 'https://www.jumbo.com.ar' }
             ]
@@ -3769,8 +3792,8 @@
             amountLabel: '1 L',
             unitLabel: 'L',
             offers: [
-              { storeKey: 'carrefour', storeName: 'Carrefour', price: 1380, unitPrice: 1380, unitLabel: 'L', available: true, link: 'https://www.carrefour.com.ar' },
-              { storeKey: 'dia', storeName: 'Día', price: 1420, unitPrice: 1420, unitLabel: 'L', available: true, link: 'https://diaonline.supermercadosdia.com.ar' },
+              { storeKey: 'carrefour', storeName: 'Carrefour', price: 1380, effectivePrice: 1380, promo: null, unitPrice: 1380, promoUnitPrice: 1380, unitLabel: 'L', available: true, link: 'https://www.carrefour.com.ar' },
+              { storeKey: 'dia', storeName: 'Día', price: 1600, effectivePrice: 1200, promo: { label: '2da al 50%', minQty: 2, effectivePrice: 1200, promoUnitPrice: 1200 }, unitPrice: 1600, promoUnitPrice: 1200, unitLabel: 'L', available: true, link: 'https://diaonline.supermercadosdia.com.ar' },
               { storeKey: 'vea', storeName: 'Vea', price: 1510, unitPrice: 1510, unitLabel: 'L', available: true, link: 'https://www.vea.com.ar' }
             ]
           },
@@ -3920,6 +3943,11 @@
           multiBtn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1 ml-1 ' +
             (searchState.onlyMulti ? 'bg-accentSoft border-accent/40 text-accent' : 'bg-white border-black/10 text-muted hover:text-ink');
         }
+        const promoBtn = document.getElementById('search-promo-toggle');
+        if (promoBtn) {
+          promoBtn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1 ' +
+            (searchState.includePromos ? 'bg-sageSoft border-sage/40 text-sage' : 'bg-white border-black/10 text-muted hover:text-ink');
+        }
 
         if (searchState.loading) {
           if (toolbar) toolbar.classList.add('hidden');
@@ -3952,10 +3980,12 @@
         let processed = (searchState.groups || []).map(g => {
           const filteredOffers = (g.offers || []).filter(o => activeKeys.has(normalizeStoreKey(o.storeKey)) || activeKeys.has(normalizeStoreKey(o.storeName)));
           if (!filteredOffers.length) return null;
-          const sortedOffers = [...filteredOffers].sort((a, b) => a.price - b.price);
-          const minPrice = sortedOffers[0].price;
-          const maxPrice = sortedOffers[sortedOffers.length - 1].price;
-          const ups = sortedOffers.map(o => o.unitPrice).filter(v => v && v > 0);
+          const getComparePrice = (o) => (searchState.includePromos && o.promo && o.effectivePrice) ? o.effectivePrice : o.price;
+          const getCompareUnit = (o) => (searchState.includePromos && o.promo && o.promoUnitPrice) ? o.promoUnitPrice : o.unitPrice;
+          const sortedOffers = [...filteredOffers].sort((a, b) => getComparePrice(a) - getComparePrice(b));
+          const minPrice = getComparePrice(sortedOffers[0]);
+          const maxPrice = getComparePrice(sortedOffers[sortedOffers.length - 1]);
+          const ups = sortedOffers.map(o => getCompareUnit(o)).filter(v => v && v > 0);
           return {
             ...g,
             offers: sortedOffers,
@@ -4013,8 +4043,13 @@
           const cheapest = g.offers[0];
           const offersHtml = g.offers.map(o => {
             const st = getStoreVisual(o.storeKey, o.storeName);
-            const isBest = o.price === cheapest.price && g.offers.length > 1;
-            const unitTxt = o.unitPrice && o.unitLabel ? `${formatARS(o.unitPrice)}/${o.unitLabel}` : '';
+            const hasPromo = Boolean(o.promo && o.promo.effectivePrice && o.promo.effectivePrice < o.price);
+            const usePromo = searchState.includePromos && hasPromo;
+            const shownPrice = usePromo ? o.promo.effectivePrice : o.price;
+            const cheapestPrice = (searchState.includePromos && cheapest.promo && cheapest.promo.effectivePrice) ? cheapest.promo.effectivePrice : cheapest.price;
+            const isBest = shownPrice === cheapestPrice && g.offers.length > 1;
+            const shownUnit = usePromo ? (o.promo.promoUnitPrice || o.unitPrice) : o.unitPrice;
+            const unitTxt = shownUnit && o.unitLabel ? `${formatARS(shownUnit)}/${o.unitLabel}` : '';
             return `
               <div class="rounded-2xl p-3 border transition-colors flex flex-col justify-between gap-1.5 ${isBest ? 'bg-sageSoft border-sage/40' : 'bg-canvas/60 border-black/5'}">
                 <div class="flex items-center justify-between gap-2">
@@ -4024,11 +4059,12 @@
                   </div>
                   ${o.link ? `<a href="${escapeHtml(o.link)}" target="_blank" rel="noopener noreferrer" class="w-6 h-6 rounded-full bg-white hover:bg-accentSoft hover:text-accent text-muted flex items-center justify-center shrink-0 transition-colors" title="Ver producto en ${escapeHtml(st.name)}"><i data-lucide="external-link" class="w-3 h-3"></i></a>` : ''}
                 </div>
+                ${hasPromo ? `<div class="flex items-center gap-1"><span class="px-1.5 py-0.5 rounded-full bg-accent text-white text-[10px] font-bold leading-none">${escapeHtml(o.promo.label)}</span>${o.promo.minQty > 1 ? `<span class="text-[10px] text-accent font-semibold">llev. ${o.promo.minQty}</span>` : ''}</div>` : ''}
                 <div class="flex items-baseline justify-between gap-2">
-                  <span class="text-base sm:text-lg font-extrabold tabular-nums ${isBest ? 'text-sage' : 'text-ink'}">${formatARS(o.price)}</span>
+                  <span class="text-base sm:text-lg font-extrabold tabular-nums ${isBest ? 'text-sage' : 'text-ink'}">${formatARS(shownPrice)}${usePromo ? '<span class="text-[10px] font-semibold"> c/u</span>' : ''}</span>
                   ${isBest ? `<span class="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-sage text-white">Mejor</span>` : ''}
                 </div>
-                ${unitTxt ? `<span class="text-[11px] font-medium text-muted tabular-nums">${unitTxt}</span>` : `<span class="text-[11px] text-muted/60">—</span>`}
+                ${usePromo ? `<span class="text-[10px] text-muted tabular-nums">1 u: ${formatARS(o.price)}${unitTxt ? ' · ' + unitTxt : ''}</span>` : (unitTxt ? `<span class="text-[11px] font-medium text-muted tabular-nums">${unitTxt}</span>` : `<span class="text-[11px] text-muted/60">—</span>`)}
               </div>`;
           }).join('');
 
@@ -4065,7 +4101,9 @@
             const g = processed[Number(btn.dataset.addIdx)];
             if (!g) return;
             const realPrices = {};
-            (g.offers || []).forEach(o => { realPrices[o.storeKey] = o.price; });
+            (g.offers || []).forEach(o => {
+              realPrices[o.storeKey] = (searchState.includePromos && o.promo && o.promo.effectivePrice) ? o.promo.effectivePrice : o.price;
+            });
             const aisle = inferAisleFromName(g.name);
             addOrMergeShoppingItem(g.name, g.amountLabel || '', aisle, 'Buscador', realPrices, { ean: g.ean });
             saveState();
@@ -4178,6 +4216,13 @@
         if (multiBtn) {
           multiBtn.addEventListener('click', () => {
             searchState.onlyMulti = !searchState.onlyMulti;
+            renderSearchView();
+          });
+        }
+        const promoBtn = document.getElementById('search-promo-toggle');
+        if (promoBtn) {
+          promoBtn.addEventListener('click', () => {
+            searchState.includePromos = !searchState.includePromos;
             renderSearchView();
           });
         }
@@ -4603,6 +4648,380 @@
       window.addEventListener('appinstalled', () => {
         if (installBtn) installBtn.classList.add('hidden');
       });
+    })();
+  </script>
+  <!-- MODAL HOGAR COMPARTIDO (FIREBASE GOOGLE AUTH + FIRESTORE) -->
+  <div id="household-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-pop-in flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-black/5 flex items-center justify-between bg-sageSoft/70">
+        <div>
+          <h3 class="font-bold text-ink text-base flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-sage"></i> Hogar compartido
+          </h3>
+          <p class="text-xs text-muted mt-0.5">Sincronizá plan, recetas y compras en vivo entre varios teléfonos.</p>
+        </div>
+        <button id="close-household-btn" type="button" class="w-8 h-8 rounded-full bg-white hover:bg-black/10 flex items-center justify-center shadow-sm">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <div id="hh-feedback-msg" class="hidden rounded-2xl px-3.5 py-2.5 text-xs font-semibold"></div>
+        <div id="hh-status-card" class="rounded-2xl bg-canvas/80 p-3.5 border border-black/5 text-xs space-y-1">
+          <p class="font-bold text-ink">Estado actual: <span id="hh-status-text" class="text-muted">Solo en este dispositivo (local)</span></p>
+          <p id="hh-user-email" class="text-muted hidden"></p>
+        </div>
+
+        <!-- Step 1: Google Sign In -->
+        <div id="hh-signin-section" class="space-y-2.5">
+          <button id="hh-google-signin-btn" type="button" class="w-full bg-ink hover:bg-[#3F3128] text-white font-semibold py-2.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-colors shadow-sm">
+            <i data-lucide="log-in" class="w-4 h-4"></i> Iniciar sesión con Google
+          </button>
+        </div>
+
+        <!-- Step 2: Create or Join Household -->
+        <div id="hh-room-section" class="hidden space-y-3">
+          <div class="p-3.5 rounded-2xl bg-canvas/60 border border-black/5 space-y-2">
+            <p class="text-xs font-bold text-ink">¿Sos el primero? Creá tu hogar</p>
+            <button id="hh-create-btn" type="button" class="w-full bg-sage hover:opacity-90 text-white font-semibold py-2.5 px-4 rounded-xl text-xs transition-opacity">
+              Crear hogar nuevo y generar código
+            </button>
+          </div>
+          <form id="hh-join-form" class="p-3.5 rounded-2xl bg-canvas/60 border border-black/5 space-y-2">
+            <p class="text-xs font-bold text-ink">¿Ya tienen código? Unite al hogar</p>
+            <div class="flex gap-2">
+              <input id="hh-join-input" type="text" required placeholder="Ej: PLATO-4821" class="flex-1 uppercase bg-white border border-black/10 rounded-xl px-3 py-2 text-xs font-semibold tracking-wider focus:outline-none focus:ring-2 focus:ring-accent/35" />
+              <button type="submit" class="bg-accent hover:bg-accentDark text-white font-semibold px-4 py-2 rounded-xl text-xs transition-colors">Unirme</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Active Household View -->
+        <div id="hh-active-section" class="hidden space-y-3">
+          <div class="p-4 rounded-2xl bg-sageSoft border border-sage/30 text-center space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-sage">Código de tu hogar</p>
+            <div class="flex items-center justify-center gap-2">
+              <span id="hh-active-code" class="text-2xl font-extrabold tracking-widest text-ink font-mono">PLATO-0000</span>
+              <button id="hh-copy-code-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white text-ink text-xs font-semibold shadow-sm hover:bg-accentSoft hover:text-accent transition-colors">Copiar</button>
+            </div>
+            <p class="text-[11px] text-muted">Compartí este código para que otra persona entre con su propio Google y vea la misma lista.</p>
+          </div>
+          <button id="hh-leave-btn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition-colors">
+            Salir del hogar y volver a local
+          </button>
+        </div>
+
+        <button id="hh-signout-btn" type="button" class="hidden w-full py-2 text-xs font-semibold text-muted hover:text-ink underline">
+          Cerrar sesión de Google
+        </button>
+
+        <!-- Collapsible Firebase Config -->
+        <details class="pt-3 border-t border-black/5">
+          <summary class="text-xs font-semibold text-muted cursor-pointer hover:text-ink">Configuración de Firebase (pegar una sola vez)</summary>
+          <div class="mt-2.5 space-y-2">
+            <p class="text-[11px] text-muted leading-relaxed">En <strong>console.firebase.google.com</strong> creá un proyecto gratis → activá <strong>Authentication (Google)</strong> y <strong>Firestore Database</strong> → copiá el objeto <code>firebaseConfig</code> (en JSON) y pegalo acá:</p>
+            <textarea id="hh-firebase-config-input" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full bg-canvas rounded-xl p-2.5 text-[11px] font-mono border border-black/10 focus:outline-none focus:ring-2 focus:ring-accent/30"></textarea>
+            <button id="hh-save-config-btn" type="button" class="w-full bg-canvas hover:bg-black/10 text-ink font-semibold py-2 rounded-xl text-xs transition-colors">
+              Guardar configuración de Firebase
+            </button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const FB_CFG_KEY = 'buen_plato_firebase_cfg';
+      const HH_CODE_KEY = 'buen_plato_household_code';
+      let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, unsubSnap = null;
+      let fbMods = null;
+
+      function showHhMsg(msg, isError) {
+        const el = document.getElementById('hh-feedback-msg');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'rounded-2xl px-3.5 py-2.5 text-xs font-semibold ' +
+          (isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-sageSoft border border-sage/30 text-sage');
+        el.classList.remove('hidden');
+      }
+
+      function getSavedFbConfig() {
+        if (window.BUEN_PLATO_FIREBASE_CONFIG && window.BUEN_PLATO_FIREBASE_CONFIG.apiKey) {
+          return window.BUEN_PLATO_FIREBASE_CONFIG;
+        }
+        try {
+          const raw = localStorage.getItem(FB_CFG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function getSavedHouseholdCode() {
+        try { return (localStorage.getItem(HH_CODE_KEY) || '').trim().toUpperCase(); } catch (e) { return ''; }
+      }
+
+      function setSavedHouseholdCode(code) {
+        try {
+          if (code) localStorage.setItem(HH_CODE_KEY, code.toUpperCase());
+          else localStorage.removeItem(HH_CODE_KEY);
+        } catch (e) {}
+      }
+
+      async function loadFirebaseModules() {
+        if (fbMods) return fbMods;
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+        ]);
+        fbMods = { appMod, authMod, fsMod };
+        return fbMods;
+      }
+
+      async function ensureFirebase() {
+        const cfg = getSavedFbConfig();
+        if (!cfg) return null;
+        const { appMod, authMod, fsMod } = await loadFirebaseModules();
+        if (!fbApp) {
+          fbApp = appMod.initializeApp(cfg);
+          fbAuth = authMod.getAuth(fbApp);
+          fbDb = fsMod.getFirestore(fbApp);
+          authMod.onAuthStateChanged(fbAuth, (user) => {
+            fbUser = user || null;
+            updateHouseholdUI();
+            const code = getSavedHouseholdCode();
+            if (fbUser && code) subscribeHousehold(code);
+          });
+        }
+        return { authMod, fsMod };
+      }
+
+      function updateHouseholdUI() {
+        const dot = document.getElementById('household-dot');
+        const lbl = document.getElementById('household-btn-label');
+        const statusTxt = document.getElementById('hh-status-text');
+        const emailEl = document.getElementById('hh-user-email');
+        const signInSec = document.getElementById('hh-signin-section');
+        const roomSec = document.getElementById('hh-room-section');
+        const activeSec = document.getElementById('hh-active-section');
+        const activeCodeEl = document.getElementById('hh-active-code');
+        const signOutBtn = document.getElementById('hh-signout-btn');
+        const code = getSavedHouseholdCode();
+
+        if (fbUser && code) {
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-sage';
+          if (lbl) lbl.textContent = code;
+          if (statusTxt) { statusTxt.textContent = 'Sincronizado en vivo (' + code + ')'; statusTxt.className = 'text-sage font-bold'; }
+        } else if (fbUser) {
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          if (lbl) lbl.textContent = 'Elegir hogar';
+          if (statusTxt) { statusTxt.textContent = 'Conectado · falta crear o unirte a un hogar'; statusTxt.className = 'text-amber-700 font-bold'; }
+        } else {
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-muted/40';
+          if (lbl) lbl.textContent = 'Hogar';
+          if (statusTxt) { statusTxt.textContent = 'Solo en este dispositivo (local)'; statusTxt.className = 'text-muted'; }
+        }
+
+        if (emailEl) {
+          if (fbUser && fbUser.email) {
+            emailEl.textContent = 'Cuenta: ' + fbUser.email;
+            emailEl.classList.remove('hidden');
+          } else {
+            emailEl.classList.add('hidden');
+          }
+        }
+        if (signInSec) signInSec.classList.toggle('hidden', Boolean(fbUser));
+        if (roomSec) roomSec.classList.toggle('hidden', !fbUser || Boolean(code));
+        if (activeSec) activeSec.classList.toggle('hidden', !fbUser || !code);
+        if (activeCodeEl && code) activeCodeEl.textContent = code;
+        if (signOutBtn) signOutBtn.classList.toggle('hidden', !fbUser);
+        const hGoogleLbl = document.getElementById('header-google-label');
+        if (hGoogleLbl) {
+          hGoogleLbl.textContent = fbUser && fbUser.email ? fbUser.email.split('@')[0] : 'Google';
+        }
+      }
+
+      async function subscribeHousehold(code) {
+        if (!fbDb || !fbMods) return;
+        const { fsMod } = fbMods;
+        if (unsubSnap) { unsubSnap(); unsubSnap = null; }
+        const ref = fsMod.doc(fbDb, 'households', code);
+        unsubSnap = fsMod.onSnapshot(ref, (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (!data || !data.stateJson) return;
+          if (data.updatedBy === (fbUser && fbUser.uid)) return;
+          try {
+            const remote = JSON.parse(data.stateJson);
+            if (remote && Array.isArray(remote.recipes)) {
+              localStorage.setItem('buen_plato_state_v1', data.stateJson);
+              // Keep current active view smoothly on reload if user confirms or apply silently via storage event
+              location.reload();
+            }
+          } catch (e) {}
+        });
+      }
+
+      window.__buenPlatoPushHousehold = async function (currentState) {
+        const code = getSavedHouseholdCode();
+        if (!fbDb || !fbUser || !code || !fbMods) return;
+        try {
+          const { fsMod } = fbMods;
+          await fsMod.setDoc(fsMod.doc(fbDb, 'households', code), {
+            stateJson: JSON.stringify(currentState),
+            updatedAt: new Date().toISOString(),
+            updatedBy: fbUser.uid
+          }, { merge: true });
+        } catch (e) {}
+      };
+
+      const modal = document.getElementById('household-modal');
+      const openBtn = document.getElementById('household-btn');
+      const closeBtn = document.getElementById('close-household-btn');
+      const cfgInput = document.getElementById('hh-firebase-config-input');
+
+      const hGoogleBtn = document.getElementById('header-google-btn');
+      if (hGoogleBtn && modal) {
+        hGoogleBtn.addEventListener('click', () => {
+          const cfg = getSavedFbConfig();
+          if (cfg && cfgInput && !cfgInput.value.trim()) cfgInput.value = JSON.stringify(cfg, null, 2);
+          updateHouseholdUI();
+          modal.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons({ nodes: [modal] });
+          if (!fbUser && cfg) {
+            const innerSignIn = document.getElementById('hh-google-signin-btn');
+            if (innerSignIn) innerSignIn.click();
+          }
+        });
+      }
+      if (openBtn && modal) {
+        openBtn.addEventListener('click', () => {
+          const cfg = getSavedFbConfig();
+          if (cfg && cfgInput && !cfgInput.value.trim()) cfgInput.value = JSON.stringify(cfg, null, 2);
+          updateHouseholdUI();
+          modal.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons({ nodes: [modal] });
+        });
+      }
+      if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+      if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+
+      const saveCfgBtn = document.getElementById('hh-save-config-btn');
+      if (saveCfgBtn && cfgInput) {
+        saveCfgBtn.addEventListener('click', async () => {
+          try {
+            const parsed = JSON.parse(cfgInput.value.trim());
+            if (!parsed.apiKey || !parsed.projectId) throw new Error('Faltan apiKey o projectId');
+            localStorage.setItem(FB_CFG_KEY, JSON.stringify(parsed));
+            fbApp = null;
+            await ensureFirebase();
+            showHhMsg('Configuración de Firebase guardada. Ahora podés iniciar sesión con Google.', false);
+          } catch (e) {
+            showHhMsg('El JSON de Firebase no es válido: ' + e.message, true);
+          }
+        });
+      }
+
+      const signInBtn = document.getElementById('hh-google-signin-btn');
+      if (signInBtn) {
+        signInBtn.addEventListener('click', async () => {
+          const mods = await ensureFirebase();
+          if (!mods) {
+            showHhMsg('Primero pegá tu configuración pública de Firebase abajo (en "Configuración de Firebase").', true);
+            return;
+          }
+          try {
+            const provider = new mods.authMod.GoogleAuthProvider();
+            await mods.authMod.signInWithPopup(fbAuth, provider);
+          } catch (e) {
+            showHhMsg('No se pudo iniciar sesión con Google: ' + (e.message || e), true);
+          }
+        });
+      }
+
+      const createBtn = document.getElementById('hh-create-btn');
+      if (createBtn) {
+        createBtn.addEventListener('click', async () => {
+          if (!fbDb || !fbUser || !fbMods) return;
+          const rand = Math.floor(1000 + Math.random() * 9000);
+          const code = 'PLATO-' + rand;
+          setSavedHouseholdCode(code);
+          const raw = localStorage.getItem('buen_plato_state_v1') || '{}';
+          await fbMods.fsMod.setDoc(fbMods.fsMod.doc(fbDb, 'households', code), {
+            stateJson: raw,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            updatedBy: fbUser.uid,
+            members: [fbUser.uid]
+          });
+          await subscribeHousehold(code);
+          updateHouseholdUI();
+        });
+      }
+
+      const joinForm = document.getElementById('hh-join-form');
+      if (joinForm) {
+        joinForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const code = (document.getElementById('hh-join-input').value || '').trim().toUpperCase();
+          if (!code || !fbDb || !fbMods) return;
+          try {
+            const ref = fbMods.fsMod.doc(fbDb, 'households', code);
+            const snap = await fbMods.fsMod.getDoc(ref);
+            if (!snap.exists()) {
+              showHhMsg('No encontramos ningún hogar con el código ' + code + '. Revisá que esté bien escrito.', true);
+              return;
+            }
+            setSavedHouseholdCode(code);
+            const data = snap.data();
+            if (data && data.stateJson) {
+              localStorage.setItem('buen_plato_state_v1', data.stateJson);
+            }
+            await subscribeHousehold(code);
+            updateHouseholdUI();
+            location.reload();
+          } catch (err) {
+            showHhMsg('Error al unirse al hogar: ' + (err.message || err), true);
+          }
+        });
+      }
+
+      const copyCodeBtn = document.getElementById('hh-copy-code-btn');
+      if (copyCodeBtn) {
+        copyCodeBtn.addEventListener('click', () => {
+          const code = getSavedHouseholdCode();
+          if (code && navigator.clipboard) {
+            navigator.clipboard.writeText(code).catch(() => {});
+            copyCodeBtn.textContent = '¡Copiado!';
+            setTimeout(() => { copyCodeBtn.textContent = 'Copiar'; }, 1600);
+          }
+        });
+      }
+
+      const leaveBtn = document.getElementById('hh-leave-btn');
+      if (leaveBtn) {
+        leaveBtn.addEventListener('click', () => {
+          if (unsubSnap) { unsubSnap(); unsubSnap = null; }
+          setSavedHouseholdCode('');
+          updateHouseholdUI();
+        });
+      }
+
+      const signOutBtn = document.getElementById('hh-signout-btn');
+      if (signOutBtn) {
+        signOutBtn.addEventListener('click', async () => {
+          if (unsubSnap) { unsubSnap(); unsubSnap = null; }
+          if (fbAuth && fbMods) await fbMods.authMod.signOut(fbAuth);
+          fbUser = null;
+          updateHouseholdUI();
+        });
+      }
+
+      // Initialize silently if Firebase config is already saved
+      if (getSavedFbConfig()) ensureFirebase().catch(() => {});
     })();
   </script>
 </body>
