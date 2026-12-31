@@ -147,14 +147,7 @@
           <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Plan semanal</h1>
           <p class="text-muted text-sm sm:text-base mt-1">Pedile ajustes al Chef IA, cambiá comidas por variantes similares y armá tu lista comparando precios.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button id="clear-planner-btn" class="bg-white hover:bg-red-50 hover:text-red-600 text-muted font-medium text-sm px-4 py-2.5 rounded-full shadow-card transition-colors">
-            Vaciar semana
-          </button>
-          <button id="generate-list-from-plan-btn" class="bg-accent hover:bg-accentDark text-white font-semibold text-sm px-5 py-2.5 rounded-full shadow-sm flex items-center gap-2 transition-colors">
-            <i data-lucide="shopping-basket" class="w-4 h-4"></i> <span id="gen-list-btn-label">Generar lista (4 porc.)</span>
-          </button>
-        </div>
+
       </div>
 
       <!-- CHEF IA FAMILIAR & SALUDABLE PANEL -->
@@ -165,8 +158,7 @@
               <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
             </div>
             <div>
-              <h2 class="font-bold text-base leading-tight">Chef IA · Comidas Familiares y Saludables</h2>
-              <p class="text-xs text-white/75">Recuerda tus comidas usadas para no repetir y nunca vuelve a sugerir las descartadas.</p>
+              <h2 class="font-bold text-base leading-tight">Chef IA</h2>
             </div>
           </div>
           <div class="flex items-center gap-2 text-xs">
@@ -183,12 +175,7 @@
           <!-- Chat history -->
           <div id="chef-chat-log" class="space-y-3 max-h-56 overflow-y-auto pr-1"></div>
 
-          <!-- Quick prompt chips -->
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" class="chef-chip text-xs bg-canvas hover:bg-accentSoft hover:text-accent px-3 py-1.5 rounded-full font-medium transition-colors" data-prompt="Armá un plan saludable para 4 personas, sin pescado, con cenas rápidas de menos de 25 min.">Sin pescado y cenas rápidas</button>
-            <button type="button" class="chef-chip text-xs bg-canvas hover:bg-accentSoft hover:text-accent px-3 py-1.5 rounded-full font-medium transition-colors" data-prompt="Quiero opciones vegetarianas ricas para los chicos, bien variadas y sin repetir la semana pasada.">Más vegetariano y sin repetir</button>
-            <button type="button" class="chef-chip text-xs bg-canvas hover:bg-accentSoft hover:text-accent px-3 py-1.5 rounded-full font-medium transition-colors" data-prompt="Plan económico y familiar para toda la semana, con almuerzos fáciles para llevar.">Económico y familiar</button>
-          </div>
+
 
           <!-- Input row -->
           <form id="chef-form" class="flex flex-col sm:flex-row gap-2.5">
@@ -276,6 +263,11 @@
 
       <!-- Days Grid -->
       <div id="planner-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-3"></div>
+      <div class="mt-6 flex justify-center">
+        <button id="clear-planner-btn" type="button" class="bg-white hover:bg-red-50 hover:text-red-600 text-muted font-medium text-sm px-5 py-2.5 rounded-full shadow-card border border-black/5 transition-colors flex items-center gap-1.5">
+          <i data-lucide="trash-2" class="w-4 h-4"></i> Vaciar semana
+        </button>
+      </div>
     </section>
 
     <!-- VIEW: LISTA DE COMPRAS CON COMPARADOR (DÍA, CARREFOUR, COTO, DISCO) -->
@@ -1118,7 +1110,7 @@
         usedRecipeIds: ['r1', 'r2'],
         discardedRecipeIds: [],
         chefMessages: [
-          { role: 'ai', text: '¡Hola! Soy tu Chef IA especializado en comidas familiares y saludables para 4 personas. Decime qué restricciones, tiempos o preferencias querés para esta semana (ej: "sin pescado", "cenas rápidas", "más verduras").' }
+          { role: 'ai', text: '¡Hola! ¿Qué armamos para esta semana?' }
         ],
         recipes: [
           {
@@ -1773,8 +1765,6 @@
         if (csDisp) csDisp.textContent = `${ts} ${ts === 1 ? 'pers.' : 'pers.'}`;
         const psBan = document.getElementById('planner-servings-banner');
         if (psBan) psBan.textContent = `Calculado para ${ts} ${ts === 1 ? 'persona' : 'personas'}`;
-        const glLbl = document.getElementById('gen-list-btn-label');
-        if (glLbl) glLbl.textContent = `Generar lista (${ts} porc.)`;
         const stServ = document.getElementById('stat-servings-val');
         if (stServ) stServ.textContent = `${ts} ${ts === 1 ? 'pers.' : 'pers.'}`;
         document.getElementById('used-count-label').textContent = state.usedRecipeIds.length;
@@ -1905,6 +1895,41 @@
         end.setDate(end.getDate() + 6);
         const opts = { weekday: 'short', day: 'numeric', month: 'short' };
         return `${start.toLocaleDateString('es-AR', opts)} → ${end.toLocaleDateString('es-AR', opts)}`;
+      }
+
+      function registerChefStores(stores) {
+        if (!Array.isArray(stores) || !stores.length) return [];
+        state.customStores = state.customStores || [];
+        const added = [];
+        stores.forEach(s => {
+          const name = String(s && s.name || '').trim();
+          if (!name) return;
+          const exists = state.customStores.some(c => c.name.trim().toLowerCase() === name.toLowerCase());
+          if (!exists) {
+            state.customStores.push({ id: uid('cs'), name, icon: s.icon || '🏪' });
+            added.push(name);
+          }
+        });
+        if (added.length) {
+          showToast(`Local${added.length > 1 ? 'es' : ''} agregado${added.length > 1 ? 's' : ''}: ${added.join(', ')}`, 'store');
+        }
+        return added;
+      }
+
+      function inferStoreFromText(text) {
+        const s = String(text || '');
+        const m = s.match(/(?:la|el|los|las)?\s*(carne|pollo|pescado|verdura|fruta|pan|diet[eé]tica|almac[eé]n|compras?)\s+(?:la\s+|lo\s+|los\s+|las\s+)?compro\s+en\s+([A-ZÁÉÍÓÚÑa-záéíóúñ0-9\s]{2,28})/i);
+        if (!m) return [];
+        const item = m[1].toLowerCase();
+        const rawName = m[2].replace(/[.,;!?].*$/, '').trim();
+        if (!rawName) return [];
+        const name = rawName.charAt(0).toUpperCase() + rawName.slice(1);
+        let icon = '🏪';
+        if (/(carne|pollo|pescado)/.test(item)) icon = '🥩';
+        else if (/(verdura|fruta)/.test(item)) icon = '🥦';
+        else if (/pan/.test(item)) icon = '🥖';
+        else if (/diet/.test(item)) icon = '🌾';
+        return [{ name, icon }];
       }
 
       function updatePlanMetaUI() {
@@ -2058,6 +2083,13 @@
 
           if (data.targetServings && Number(data.targetServings) >= 1 && Number(data.targetServings) <= 20) {
             state.targetServings = Number(data.targetServings);
+          }
+
+          if (Array.isArray(data.newStores) && data.newStores.length) {
+            registerChefStores(data.newStores);
+          } else {
+            const guessed = inferStoreFromText(clean);
+            if (guessed.length) registerChefStores(guessed);
           }
 
           if (data.mealPlan && typeof data.mealPlan === 'object') {
@@ -3079,37 +3111,73 @@
         document.getElementById('price-modal').classList.remove('hidden');
       }
 
-      // ---- RECIPES VIEW (WITH DAILY SUGGESTIONS) ----
+      // ---- RECIPES VIEW (WITH NEW PERSONALIZED DAILY SUGGESTIONS) ----
+      const NEW_SUGGESTIONS_POOL = [
+        { id: 'sug_d1', title: 'Tostadas con palta, huevo poché y semillas', description: 'Desayuno saciante y fresco listo en 10 minutos.', category: 'Desayunos', mealTypes: ['desayuno'], tags: ['Saludable', 'Rápidas', 'Vegetariano'], time: 10, calories: 360, difficulty: 'Fácil', servings: 4, image: 'breakfast', ingredients: [{ name: 'Pan integral', qty: 8, unit: 'rebanadas', aisle: 'Panadería' }, { name: 'Palta', qty: 2, unit: 'u', aisle: 'Verdulería' }, { name: 'Huevos', qty: 4, unit: 'u', aisle: 'Almacén' }], steps: ['Tostar el pan integral.', 'Pisar la palta con limón y sal.', 'Servir con huevo poché encima.'] },
+        { id: 'sug_d2', title: 'Panqueques de avena y banana sin azúcar', description: 'Esponjosos, ideales para los chicos y sin harinas refinadas.', category: 'Desayunos', mealTypes: ['desayuno'], tags: ['Saludable', 'Familiar', 'Vegetariano'], time: 15, calories: 310, difficulty: 'Fácil', servings: 4, image: 'breakfast', ingredients: [{ name: 'Banana madura', qty: 2, unit: 'u', aisle: 'Verdulería' }, { name: 'Avena', qty: 200, unit: 'g', aisle: 'Almacén' }, { name: 'Huevos', qty: 2, unit: 'u', aisle: 'Almacén' }, { name: 'Leche', qty: 150, unit: 'ml', aisle: 'Lácteos' }], steps: ['Licuar banana, avena, huevos y leche.', 'Cocinar vuelta y vuelta en sartén antiadherente.'] },
+        { id: 'sug_d3', title: 'Yogur natural con granola casera y frutos rojos', description: 'Rápido, liviano y lleno de fibra para arrancar el día.', category: 'Desayunos', mealTypes: ['desayuno'], tags: ['Saludable', 'Rápidas'], time: 5, calories: 290, difficulty: 'Fácil', servings: 4, image: 'breakfast', ingredients: [{ name: 'Yogur natural', qty: 600, unit: 'g', aisle: 'Lácteos' }, { name: 'Granola', qty: 160, unit: 'g', aisle: 'Almacén' }, { name: 'Frutillas', qty: 250, unit: 'g', aisle: 'Verdulería' }], steps: ['Servir el yogur en bowls.', 'Sumar granola y frutos frescos.'] },
+        { id: 'sug_a1', title: 'Milanesas de berenjena napolitana al horno', description: 'Crujientes por fuera, livianas y sin fritura.', category: 'Vegetarianas', mealTypes: ['almuerzo', 'cena'], tags: ['Vegetariano', 'Familiar', 'Saludable'], time: 35, calories: 410, difficulty: 'Fácil', servings: 4, image: 'veggie', ingredients: [{ name: 'Berenjenas', qty: 3, unit: 'u', aisle: 'Verdulería' }, { name: 'Pan rallado', qty: 200, unit: 'g', aisle: 'Almacén' }, { name: 'Salsa de tomate', qty: 250, unit: 'ml', aisle: 'Almacén' }, { name: 'Muzzarella', qty: 250, unit: 'g', aisle: 'Lácteos' }], steps: ['Cortar berenjenas en rodajas y empanar.', 'Hornear 20 min, cubrir con salsa y queso y gratinar.'] },
+        { id: 'sug_a2', title: 'Wok de pollo, brócoli y arroz yamaní', description: 'Completo, colorido y listo en una sola sartén.', category: 'Aves', mealTypes: ['almuerzo', 'cena'], tags: ['Saludable', 'Rápidas', 'Familiar'], time: 25, calories: 470, difficulty: 'Fácil', servings: 4, image: 'rice', ingredients: [{ name: 'Pechuga de pollo', qty: 600, unit: 'g', aisle: 'Carnes y pescados' }, { name: 'Brócoli', qty: 1, unit: 'u', aisle: 'Verdulería' }, { name: 'Arroz yamaní', qty: 300, unit: 'g', aisle: 'Almacén' }, { name: 'Salsa de soja', qty: 3, unit: 'cdas', aisle: 'Almacén' }], steps: ['Hervir el arroz.', 'Saltear el pollo en cubos con brócoli y salsa de soja.', 'Unir con el arroz y servir.'] },
+        { id: 'sug_a3', title: 'Tallarines integrales con pesto de albahaca y nuez', description: 'Salsa fresca aromática sin cocción.', category: 'Pastas', mealTypes: ['almuerzo', 'cena'], tags: ['Pastas', 'Rápidas', 'Vegetariano'], time: 20, calories: 490, difficulty: 'Fácil', servings: 4, image: 'pasta', ingredients: [{ name: 'Tallarines integrales', qty: 500, unit: 'g', aisle: 'Almacén' }, { name: 'Albahaca fresca', qty: 1, unit: 'atado', aisle: 'Verdulería' }, { name: 'Nueces', qty: 60, unit: 'g', aisle: 'Almacén' }, { name: 'Queso rallado', qty: 80, unit: 'g', aisle: 'Lácteos' }], steps: ['Cocinar la pasta al dente.', 'Procesar albahaca, nueces, queso y aceite de oliva.', 'Mezclar con la pasta caliente.'] },
+        { id: 'sug_a4', title: 'Bifes a la criolla con papas y arvejas', description: 'Clásico argentino tierno y reconfortante en olla.', category: 'Carnes', mealTypes: ['almuerzo', 'cena'], tags: ['Familiar', 'Económico'], time: 40, calories: 520, difficulty: 'Fácil', servings: 4, image: 'beef', ingredients: [{ name: 'Bifes de nalga', qty: 650, unit: 'g', aisle: 'Carnes y pescados' }, { name: 'Papas', qty: 600, unit: 'g', aisle: 'Verdulería' }, { name: 'Tomates', qty: 3, unit: 'u', aisle: 'Verdulería' }, { name: 'Arvejas', qty: 1, unit: 'lata', aisle: 'Almacén' }], steps: ['Armar capas de cebolla, morrón, bifes, papa y tomate.', 'Cocinar tapado 35 minutos y sumar arvejas al final.'] },
+        { id: 'sug_c1', title: 'Tarta de zapallitos, cebolla caramelizada y queso', description: 'Liviana y rendidora para resolver la cena o vianda.', category: 'Vegetarianas', mealTypes: ['almuerzo', 'cena'], tags: ['Vegetariano', 'Familiar', 'Económico'], time: 35, calories: 390, difficulty: 'Fácil', servings: 4, image: 'veggie', ingredients: [{ name: 'Zapallitos', qty: 4, unit: 'u', aisle: 'Verdulería' }, { name: 'Cebolla', qty: 2, unit: 'u', aisle: 'Verdulería' }, { name: 'Huevos', qty: 3, unit: 'u', aisle: 'Almacén' }, { name: 'Tapa de tarta', qty: 1, unit: 'u', aisle: 'Almacén' }], steps: ['Saltear cebolla y zapallitos.', 'Mezclar con huevos y queso.', 'Hornear 25-30 minutos hasta dorar.'] },
+        { id: 'sug_c2', title: 'Sopa crema de calabaza y jengibre con crutones', description: 'Suave, reconfortante y súper económica.', category: 'Sopas', mealTypes: ['cena'], tags: ['Saludable', 'Vegetariano', 'Económico'], time: 30, calories: 280, difficulty: 'Fácil', servings: 4, image: 'soup', ingredients: [{ name: 'Calabaza', qty: 1, unit: 'kg', aisle: 'Verdulería' }, { name: 'Cebolla', qty: 1, unit: 'u', aisle: 'Verdulería' }, { name: 'Jengibre fresco', qty: 1, unit: 'trozo', aisle: 'Verdulería' }], steps: ['Hervir calabaza y cebolla.', 'Mixear con jengibre rallado y un toque de oliva.'] },
+        { id: 'sug_c3', title: 'Omelette de espinaca, champiñones y queso', description: 'Cena proteica resuelta en menos de 15 minutos.', category: 'Rápidas', mealTypes: ['cena'], tags: ['Saludable', 'Rápidas', 'Vegetariano'], time: 15, calories: 340, difficulty: 'Fácil', servings: 4, image: 'veggie', ingredients: [{ name: 'Huevos', qty: 8, unit: 'u', aisle: 'Almacén' }, { name: 'Espinaca fresca', qty: 1, unit: 'atado', aisle: 'Verdulería' }, { name: 'Champiñones', qty: 200, unit: 'g', aisle: 'Verdulería' }, { name: 'Queso cremoso', qty: 120, unit: 'g', aisle: 'Lácteos' }], steps: ['Saltear espinaca y champiñones.', 'Volcar huevos batidos, sumar queso y doblar.'] },
+        { id: 'sug_c4', title: 'Filet de merluza al limón con puré de batata', description: 'Suave, liviano y listo al horno sin ensuciar.', category: 'Pescados', mealTypes: ['almuerzo', 'cena'], tags: ['Saludable', 'Familiar'], time: 25, calories: 420, difficulty: 'Fácil', servings: 4, image: 'fish', ingredients: [{ name: 'Filet de merluza', qty: 650, unit: 'g', aisle: 'Carnes y pescados' }, { name: 'Batatas', qty: 700, unit: 'g', aisle: 'Verdulería' }, { name: 'Limón', qty: 1, unit: 'u', aisle: 'Verdulería' }], steps: ['Hornear el pescado con limón y oliva 15 min.', 'Servir con puré cremoso de batata.'] }
+      ];
+
       function renderDailySuggestions() {
         const today = new Date();
         const dateLabel = today.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
-        document.getElementById('daily-date-label').textContent = `Propuestas para hoy, ${dateLabel} (4 personas).`;
+        const ts = getTargetServings();
+        document.getElementById('daily-date-label').textContent = `Ideas nuevas para hoy, ${dateLabel} (basadas en tus gustos · ${ts} pers.).`;
 
+        // Analyze user's taste profile from saved/favorite recipes
+        const favCats = {};
+        const favTags = {};
+        state.recipes.forEach(r => {
+          const w = r.favorite ? 3 : 1;
+          favCats[r.category] = (favCats[r.category] || 0) + w;
+          (r.tags || []).forEach(t => { favTags[t] = (favTags[t] || 0) + w; });
+        });
+
+        const savedTitles = new Set(state.recipes.map(r => r.title.trim().toLowerCase()));
         const seed = today.getFullYear() * 1000 + today.getMonth() * 50 + today.getDate() + (state.dailyOffset || 0);
-        const nonDiscarded = state.recipes.filter(r => !state.discardedRecipeIds.includes(r.id));
+
+        const freshPool = NEW_SUGGESTIONS_POOL
+          .filter(s => !savedTitles.has(s.title.trim().toLowerCase()) && !state.discardedRecipeIds.includes(s.id))
+          .map(s => {
+            let score = favCats[s.category] || 0;
+            (s.tags || []).forEach(t => { score += (favTags[t] || 0); });
+            return { ...s, _score: score };
+          })
+          .sort((a, b) => b._score - a._score);
 
         const picks = MEALS.map((m, idx) => {
-          const pool = nonDiscarded.filter(r => (r.mealTypes || ['almuerzo', 'cena']).includes(m.key));
-          const source = pool.length ? pool : nonDiscarded;
-          const recipe = source.length ? source[(seed + idx * 3) % source.length] : null;
+          const pool = freshPool.filter(r => (r.mealTypes || []).includes(m.key));
+          const recipe = pool.length ? pool[(seed + idx) % pool.length] : null;
           return { meal: m, recipe };
         });
 
         const grid = document.getElementById('daily-suggestions-grid');
         grid.innerHTML = picks.map(({ meal, recipe }) => {
           if (!recipe) {
-            return `<div class="bg-white rounded-2xl p-4 text-xs text-muted shadow-card">Sin recetas disponibles para ${meal.label}.</div>`;
+            return `<div class="bg-white rounded-2xl p-4 text-xs text-muted shadow-card">Ya guardaste todas las ideas de ${meal.label}. Pedile nuevas al Chef IA.</div>`;
           }
           return `
-            <div class="bg-white rounded-2xl p-3 shadow-card flex gap-3 items-center">
-              <div class="w-20 h-20 rounded-xl bg-gradient-to-br ${getVisual(recipe.image).bg} flex items-center justify-center text-4xl shrink-0 cursor-pointer daily-open select-none" data-rid="${recipe.id}">${getVisual(recipe.image).emoji}</div>
+            <div class="bg-white rounded-2xl p-3 shadow-card flex gap-3 items-center border border-accent/10">
+              <div class="w-20 h-20 rounded-xl bg-gradient-to-br ${getVisual(recipe.image).bg} flex items-center justify-center text-4xl shrink-0 select-none">${getVisual(recipe.image).emoji}</div>
               <div class="min-w-0 flex-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-accent flex items-center gap-1">
-                  <i data-lucide="${meal.icon}" class="w-3 h-3"></i> ${meal.label} del día
-                </span>
-                <h3 class="font-bold text-sm text-ink leading-tight mt-0.5 line-clamp-2 cursor-pointer daily-open hover:text-accent" data-rid="${recipe.id}">${escapeHtml(recipe.title)}</h3>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-accent flex items-center gap-1">
+                    <i data-lucide="${meal.icon}" class="w-3 h-3"></i> ${meal.label}
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-sageSoft text-sage text-[9px] font-bold uppercase">Nueva</span>
+                </div>
+                <h3 class="font-bold text-sm text-ink leading-tight mt-0.5 line-clamp-2">${escapeHtml(recipe.title)}</h3>
+                <p class="text-[11px] text-muted mt-0.5 line-clamp-1">${recipe.time} min · ~${recipe.calories} kcal</p>
                 <div class="mt-2 flex items-center gap-1.5">
-                  <button data-daily-plan="${recipe.id}" data-daily-meal="${meal.key}" class="daily-plan-btn px-2.5 py-1 rounded-full bg-accentSoft text-accent text-[11px] font-semibold hover:bg-accent hover:text-white transition-colors">Sumar al plan</button>
+                  <button data-daily-save="${recipe.id}" class="daily-save-btn px-2.5 py-1 rounded-full bg-sage text-white text-[11px] font-semibold hover:opacity-90 transition-opacity">Guardar</button>
                   <button data-daily-discard="${recipe.id}" class="daily-discard-btn p-1 rounded-full text-muted hover:text-red-600 hover:bg-red-50 transition-colors" title="Descartar (no sugerir más)">
                     <i data-lucide="thumbs-down" class="w-3.5 h-3.5"></i>
                   </button>
@@ -3119,12 +3187,15 @@
           `;
         }).join('');
 
-        grid.querySelectorAll('.daily-open').forEach(el => {
-          el.addEventListener('click', () => openRecipeDetail(el.dataset.rid));
-        });
-        grid.querySelectorAll('.daily-plan-btn').forEach(btn => {
+        grid.querySelectorAll('.daily-save-btn').forEach(btn => {
           btn.addEventListener('click', () => {
-            openQuickPlanModal(btn.dataset.dailyPlan, btn.dataset.dailyMeal);
+            const sug = NEW_SUGGESTIONS_POOL.find(x => x.id === btn.dataset.dailySave);
+            if (!sug) return;
+            const newRec = { ...sug, id: uid('r'), source: 'Sugerencia IA', favorite: false };
+            state.recipes.unshift(newRec);
+            saveState();
+            renderRecipesView();
+            showToast(`“${newRec.title}” guardada en tus recetas`, 'check-circle-2');
           });
         });
         grid.querySelectorAll('.daily-discard-btn').forEach(btn => {
@@ -4424,27 +4495,6 @@
           DAYS.forEach(d => { state.mealPlan[d.key] = { desayuno: null, almuerzo: null, cena: null }; });
           saveState(); renderPlannerView(); showToast('Plan semanal vaciado');
         });
-        document.getElementById('generate-list-from-plan-btn').addEventListener('click', () => {
-          let count = 0;
-          DAYS.forEach(d => {
-            const dp = state.mealPlan[d.key] || {};
-            MEALS.forEach(m => {
-              const r = getRecipeById(dp[m.key]);
-              if (r) {
-                const ts = getTargetServings();
-                const scale = ts / (r.servings || DEFAULT_SERVINGS);
-                r.ingredients.forEach(ing => {
-                  const qtyStr = ing.qty ? `${formatQty(Number(ing.qty) * scale)} ${ing.unit || ''}`.trim() : (ing.unit || '');
-                  addOrMergeShoppingItem(ing.name, qtyStr, ing.aisle || 'Otros', `${d.label} · ${ts} porc.`);
-                  count++;
-                });
-              }
-            });
-          });
-          saveState(); updateNavUI();
-          if (count === 0) showToast('Primero asigná comidas en la semana', 'info');
-          else { showToast(`Lista generada para ${getTargetServings()} personas`, 'shopping-cart'); switchView('shopping'); }
-        });
 
         // Quick plan
         document.querySelectorAll('.qp-meal-btn').forEach(btn => btn.addEventListener('click', () => { quickPlanMeal = btn.dataset.meal; updateQuickPlanMealBtns(); }));
@@ -4729,6 +4779,17 @@
     </div>
   </div>
 
+  <script>
+    window.BUEN_PLATO_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBc6-63movR9fNC0EdxT8iP9VtFe__lTs8",
+      authDomain: "buen-plato-9673d.firebaseapp.com",
+      projectId: "buen-plato-9673d",
+      storageBucket: "buen-plato-9673d.firebasestorage.app",
+      messagingSenderId: "1036192833954",
+      appId: "1:1036192833954:web:4f8161aad531ac6f00d2fb",
+      measurementId: "G-3XGJ0CFRWT"
+    };
+  </script>
   <script>
     (function () {
       const FB_CFG_KEY = 'buen_plato_firebase_cfg';
