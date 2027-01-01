@@ -33,7 +33,8 @@ export default async function handler(req, res) {
       recipes = [],
       currentPlan = null,
       usedRecipeIds = [],
-      discardedRecipeIds = []
+      discardedRecipeIds = [],
+      lockedSlots = []
     } = req.body || {};
 
     const compactRecipes = (Array.isArray(recipes) ? recipes : [])
@@ -69,6 +70,7 @@ Cómo decidir tu respuesta:
 3. Podés combinar IDs existentes de recetasGuardadas con IDs nuevos que definas en "newRecipes" (usá IDs tipo "new_1", "new_2", etc. y que coincidan exactamente con los usados en "mealPlan").
 4. Para mantener variedad, priorizá inventar recetas nuevas acordes a lo que pidió el usuario y evitar repetir IDs de usadasRecientemente. NUNCA uses IDs de descartadas.
 5. Si el usuario solo pide cambiar 1 comida o 1 día sobre planActual, conservá el resto del planActual y modificá únicamente lo pedido.
+5b. COMIDAS FIJADAS (comidasFijadas): son casilleros BLOQUEADOS por el usuario. Mantené EXACTAMENTE su mismo "id" en su día y comida dentro de "mealPlan". Además, tené en cuenta sus títulos, categorías e ingredientes principales para NO repetir esas comidas (ni platos muy parecidos) en los demás casilleros y lograr una semana bien variada.
 6. Todas las recetas nuevas deben tener ingredientes claros con cantidades numéricas para ${targetServings} personas y pasos simples.
 7. En "image" de cada receta nueva usá ÚNICAMENTE uno de estos valores: ${validImages.join(', ')}.
 8. En "category" usá uno de: Desayunos, Carnes, Aves, Pescados, Pastas, Arroces, Ensaladas, Sopas, Vegetarianas, Rápidas.
@@ -119,6 +121,7 @@ Respondé SOLO en JSON válido con esta estructura exacta:
       porcionesPorPlato: Number(targetServings) || 4,
       planActual: currentPlan,
       recetasGuardadas: compactRecipes,
+      comidasFijadas: Array.isArray(lockedSlots) ? lockedSlots : [],
       usadasRecientemente: usedRecipeIds,
       descartadas: discardedRecipeIds
     });
