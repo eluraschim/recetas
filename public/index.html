@@ -120,6 +120,9 @@
             <i data-lucide="shopping-cart" class="w-4 h-4"></i> Compras
             <span id="nav-cart-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-accent text-white leading-none">0</span>
           </button>
+          <button data-nav="promos" class="nav-pill px-3.5 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="badge-percent" class="w-4 h-4"></i> Promos
+          </button>
           <button data-nav="search" class="nav-pill px-4 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="search" class="w-4 h-4"></i> Buscador
           </button>
@@ -234,6 +237,7 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span id="plan-locked-badge" class="hidden px-2.5 py-1 rounded-full bg-sageSoft border border-sage/30 text-sage text-[11px] font-semibold"></span>
           <span id="draft-recipes-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold"></span>
           <button type="button" id="confirm-plan-btn" class="bg-sage hover:opacity-90 active:scale-[0.98] text-white font-semibold text-sm px-5 py-2.5 rounded-full shadow-sm flex items-center gap-2 transition-all">
             <i data-lucide="check-circle-2" class="w-4 h-4"></i> Confirmar plan y renovar compras
@@ -291,6 +295,33 @@
       </div>
 
       <!-- Supermarket Comparison Banner -->
+      <!-- COMPRA DÍA POR DÍA (ARRASTRE AUTOMÁTICO + FILTRO DE SÚPERS) -->
+      <div id="daily-buy-panel" class="bg-white rounded-3xl p-4 sm:p-5 shadow-card border border-black/[0.04] mb-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-ink text-base flex items-center gap-2">
+              <i data-lucide="calendar-days" class="w-4 h-4 text-accent"></i> Compra día por día
+            </h2>
+            <p id="daily-buy-subtitle" class="text-xs text-muted mt-0.5">Lo pendiente de días anteriores pasa solo al día de hoy.</p>
+          </div>
+          <button type="button" id="move-day-pending-btn" class="self-start sm:self-auto px-3 py-1.5 rounded-full bg-canvas hover:bg-accentSoft hover:text-accent text-xs font-semibold text-ink transition-colors flex items-center gap-1">
+            <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i> Pasar pendientes a mañana
+          </button>
+        </div>
+
+        <!-- Selector de día (Lun - Dom) -->
+        <div id="shop-day-tabs" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+
+        <!-- Selector de supermercados para este día -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-black/5">
+          <span class="text-[11px] font-semibold text-muted mr-1">Dónde comprás hoy:</span>
+          <div id="shop-day-store-filters" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Ítems agrupados por local / súper -->
+        <div id="daily-buy-list" class="space-y-3"></div>
+      </div>
+
       <div class="bg-white rounded-3xl p-5 shadow-card mb-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
@@ -327,83 +358,6 @@
         </div>
 
         <div id="store-totals-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
-      </div>
-
-      <!-- OTROS LOCALES DE COMPRA -->
-      <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-card mb-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="font-bold text-ink text-sm sm:text-base flex items-center gap-2">
-              <i data-lucide="store" class="w-4 h-4 text-accent"></i> Otros locales donde comprás
-            </h2>
-            <p class="text-xs text-muted mt-0.5">Agregá tu verdulería, carnicería, dietética o mercado para asignar productos fuera de las cadenas.</p>
-          </div>
-          <button type="button" id="toggle-add-store-btn" class="self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-accentSoft text-accent hover:bg-accent hover:text-white text-xs font-semibold transition-colors flex items-center gap-1">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Agregar local
-          </button>
-        </div>
-        <div id="custom-stores-chips" class="flex flex-wrap gap-2"></div>
-        <form id="add-store-form" class="hidden mt-3 pt-3 border-t border-black/5 flex flex-col sm:flex-row gap-2">
-          <input id="new-store-name" type="text" required placeholder="Ej: Verdulería de la esquina, Carnicería Don José..." class="flex-1 bg-canvas px-3.5 py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-          <select id="new-store-type" class="bg-canvas px-3 py-2 rounded-xl text-sm focus:outline-none">
-            <option value="🥦">🥦 Verdulería</option>
-            <option value="🥩">🥩 Carnicería / Pescadería</option>
-            <option value="🥖">🥖 Panadería</option>
-            <option value="🌾">🌾 Dietética</option>
-            <option value="🏪">🏪 Almacén / Mercado</option>
-          </select>
-          <button type="submit" class="bg-ink hover:bg-black/85 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors">Guardar local</button>
-        </form>
-      </div>
-
-      <!-- PROMOS IA & MEDIOS DE PAGO PANEL -->
-      <div class="bg-white rounded-3xl shadow-card border border-black/[0.04] overflow-hidden mb-5">
-        <div class="bg-gradient-to-r from-[#164234] via-[#1E5643] to-[#2E7D5B] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-              <i data-lucide="calendar-check-2" class="w-5 h-5 text-white"></i>
-            </div>
-            <div>
-              <h2 class="font-bold text-base leading-tight">Plan de Compras Día por Día (sin desperdicio)</h2>
-              <p class="text-xs text-white/80">Organiza según tu menú semanal, frescura de cada alimento y dónde te conviene comprar (con o sin promos).</p>
-            </div>
-          </div>
-          <span id="promo-total-savings-badge" class="hidden self-start sm:self-auto px-3 py-1 rounded-full bg-white text-sage text-xs font-bold shadow-sm"></span>
-        </div>
-
-        <div class="p-4 sm:p-5 space-y-3.5">
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" id="promo-sample-btn" class="text-xs bg-canvas hover:bg-sageSoft hover:text-sage px-3 py-1.5 rounded-full font-medium transition-colors">
-              Cargar ejemplo de promos
-            </button>
-            <button type="button" id="promo-clear-btn" class="text-xs bg-canvas hover:bg-red-50 hover:text-red-600 px-3 py-1.5 rounded-full font-medium text-muted transition-colors">
-              Limpiar plan de promos
-            </button>
-          </div>
-
-          <form id="promo-form" class="flex flex-col sm:flex-row gap-2.5">
-            <textarea
-              id="promo-input"
-              rows="3"
-              placeholder="(Opcional) Pegá promos para optimizar aún más:&#10;Lunes 25% en Coto con Galicia tope $15.000&#10;Miércoles 20% en Carrefour con Mercado Pago tope $10.000"
-              class="flex-1 bg-canvas px-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-sage/35 resize-none"
-            ></textarea>
-            <button type="submit" class="sm:self-stretch bg-sage hover:bg-[#236347] text-white font-semibold text-sm px-5 py-3 rounded-2xl flex items-center justify-center gap-2 transition-colors shrink-0">
-              <i data-lucide="sparkles" class="w-4 h-4"></i> Organizar por día
-            </button>
-          </form>
-
-          <!-- Output: Day-by-day optimized shopping schedule -->
-          <div id="promo-results-wrap" class="hidden pt-2 border-t border-black/5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="font-bold text-ink uppercase tracking-wide flex items-center gap-1.5">
-                <i data-lucide="calendar-check-2" class="w-4 h-4 text-sage"></i> Plan óptimo de compras día por día
-              </span>
-              <span id="promo-summary-text" class="text-muted font-medium"></span>
-            </div>
-            <div id="promo-schedule-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-          </div>
-        </div>
       </div>
 
       <!-- Progress Card -->
@@ -493,6 +447,88 @@
 
     <!-- VIEW: RECETAS (CON SUGERENCIAS DIARIAS) -->
     <!-- VIEW: BUSCADOR DE PRODUCTOS -->
+    <!-- VIEW: PROMOS Y LOCALES -->
+    <section id="view-promos" class="hidden animate-fade-up">
+      <div class="mb-4">
+        <h1 class="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight">Promos y locales</h1>
+        <p class="text-sm text-muted mt-0.5">Cargá tus descuentos y locales de barrio. Si un local tiene promo, te lo sugerimos en Compra día por día.</p>
+      </div>
+      <!-- CARGADOR DE PROMOS PANEL -->
+      <div class="bg-white rounded-3xl shadow-card border border-black/[0.04] overflow-hidden mb-5">
+        <div class="bg-gradient-to-r from-[#164234] via-[#1E5643] to-[#2E7D5B] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+              <i data-lucide="badge-percent" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-base leading-tight">Cargador de promos</h2>
+              <p class="text-xs text-white/80">Cargá tus descuentos de bancos o billeteras para verlos acá abajo y controlar el tope.</p>
+            </div>
+          </div>
+          <span id="promo-total-savings-badge" class="hidden self-start sm:self-auto px-3 py-1 rounded-full bg-white text-sage text-xs font-bold shadow-sm"></span>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="promo-sample-btn" class="text-xs bg-canvas hover:bg-sageSoft hover:text-sage px-3 py-1.5 rounded-full font-medium transition-colors">
+              Cargar ejemplo de promos
+            </button>
+            <button type="button" id="promo-clear-btn" class="text-xs bg-canvas hover:bg-red-50 hover:text-red-600 px-3 py-1.5 rounded-full font-medium text-muted transition-colors">
+              Limpiar promos
+            </button>
+          </div>
+
+          <form id="promo-form" class="flex flex-col sm:flex-row gap-2.5">
+            <textarea
+              id="promo-input"
+              rows="3"
+              placeholder="Pegá una o varias promos (súpers o tus locales):&#10;Lunes 25% en Coto con Galicia tope $15.000&#10;Sábado 20% en Res con Cuenta DNI tope $12.000"
+              class="flex-1 bg-canvas px-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-sage/35 resize-none"
+            ></textarea>
+            <button type="submit" class="sm:self-stretch bg-sage hover:bg-[#236347] text-white font-semibold text-sm px-5 py-3 rounded-2xl flex items-center justify-center gap-2 transition-colors shrink-0">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i> Ingresar promo
+            </button>
+          </form>
+
+          <!-- Lista de promociones cargadas con progreso de tope -->
+          <div id="promo-active-rules-wrap" class="pt-3 border-t border-black/5 space-y-2">
+            <p class="text-xs font-bold text-ink uppercase tracking-wide flex items-center gap-1.5">
+              <i data-lucide="badge-percent" class="w-4 h-4 text-accent"></i> Promociones cargadas
+            </p>
+            <div id="promo-active-rules-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OTROS LOCALES DE COMPRA -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-card mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-bold text-ink text-sm sm:text-base flex items-center gap-2">
+              <i data-lucide="store" class="w-4 h-4 text-accent"></i> Otros locales donde comprás
+            </h2>
+            <p class="text-xs text-muted mt-0.5">Agregá tu verdulería, carnicería, dietética o mercado para asignar productos fuera de las cadenas.</p>
+          </div>
+          <button type="button" id="toggle-add-store-btn" class="self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-accentSoft text-accent hover:bg-accent hover:text-white text-xs font-semibold transition-colors flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Agregar local
+          </button>
+        </div>
+        <div id="custom-stores-chips" class="flex flex-wrap gap-2"></div>
+        <form id="add-store-form" class="hidden mt-3 pt-3 border-t border-black/5 flex flex-col sm:flex-row gap-2">
+          <input id="new-store-name" type="text" required placeholder="Ej: Verdulería de la esquina, Carnicería Don José..." class="flex-1 bg-canvas px-3.5 py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
+          <select id="new-store-type" class="bg-canvas px-3 py-2 rounded-xl text-sm focus:outline-none">
+            <option value="🥦">🥦 Verdulería</option>
+            <option value="🥩">🥩 Carnicería / Pescadería</option>
+            <option value="🥖">🥖 Panadería</option>
+            <option value="🌾">🌾 Dietética</option>
+            <option value="🏪">🏪 Almacén / Mercado</option>
+          </select>
+          <button type="submit" class="bg-ink hover:bg-black/85 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors">Guardar local</button>
+        </form>
+      </div>
+
+    </section>
+
     <section id="view-search" class="hidden animate-fade-up">
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
         <div>
@@ -654,7 +690,7 @@
 
   <!-- Mobile Bottom Tab Bar (Plan FIRST) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-black/10 px-2 pb-safe no-print" aria-label="Navegación móvil">
-    <div class="grid grid-cols-5 h-16">
+    <div class="grid grid-cols-6 h-16">
       <button data-nav="planner" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
         <i data-lucide="calendar-days" class="w-5 h-5"></i>
         <span>Plan</span>
@@ -662,7 +698,11 @@
       <button data-nav="shopping" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
         <i data-lucide="shopping-cart" class="w-5 h-5"></i>
         <span>Compras</span>
-        <span id="mobile-cart-badge" class="hidden absolute top-1.5 right-2.5 min-w-[16px] h-4 px-1 text-[10px] font-bold rounded-full bg-accent text-white flex items-center justify-center">0</span>
+        <span id="mobile-cart-badge" class="hidden absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 text-[10px] font-bold rounded-full bg-accent text-white flex items-center justify-center">0</span>
+      </button>
+      <button data-nav="promos" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
+        <i data-lucide="badge-percent" class="w-5 h-5"></i>
+        <span>Promos</span>
       </button>
       <button data-nav="search" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
         <i data-lucide="search" class="w-5 h-5"></i>
@@ -1521,6 +1561,7 @@
               if (!Array.isArray(parsed.draftRecipes)) parsed.draftRecipes = [];
               if (typeof parsed.planStartDate !== 'string') parsed.planStartDate = '';
               if (typeof parsed.planConfirmed !== 'boolean') parsed.planConfirmed = false;
+              if (!parsed.lockedSlots || typeof parsed.lockedSlots !== 'object') parsed.lockedSlots = {};
               parsed.shoppingList = (parsed.shoppingList || []).map(it => ({
                 ...it,
                 prices: it.prices || estimatePricesForItem(it.name)
@@ -1702,16 +1743,16 @@
       function updateNavUI() {
         document.querySelectorAll('.nav-pill').forEach(btn => {
           const active = btn.dataset.nav === state.activeView;
-          btn.className = 'nav-pill px-4 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ' +
+          btn.className = 'nav-pill px-3.5 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ' +
             (active ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink');
         });
         document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
           const active = btn.dataset.nav === state.activeView;
-          btn.className = 'mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ' +
+          btn.className = 'mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ' +
             (active ? 'text-accent' : 'text-muted');
         });
 
-        ['planner', 'shopping', 'search', 'recipes', 'collections'].forEach(v => {
+        ['planner', 'shopping', 'promos', 'search', 'recipes', 'collections'].forEach(v => {
           const el = document.getElementById('view-' + v);
           if (el) el.classList.toggle('hidden', state.activeView !== v);
         });
@@ -1740,6 +1781,7 @@
       function renderActiveView() {
         if (state.activeView === 'planner') renderPlannerView();
         if (state.activeView === 'shopping') renderShoppingView();
+        if (state.activeView === 'promos') renderPromosView();
         if (state.activeView === 'search') renderSearchView();
         if (state.activeView === 'recipes') renderRecipesView();
         if (state.activeView === 'collections') renderCollectionsView();
@@ -1843,13 +1885,36 @@
           return chosen ? chosen.id : null;
         }
 
+        const lockedMap = state.lockedSlots || {};
+        const lockedIds = new Set();
+        DAYS.forEach(d => {
+          MEALS.forEach(m => {
+            const sk = `${d.key}:${m.key}`;
+            const curId = state.mealPlan[d.key] && state.mealPlan[d.key][m.key];
+            if (lockedMap[sk] && curId) {
+              usedSet.add(curId);
+              lockedIds.add(curId);
+            }
+          });
+        });
+
         const newPlan = {};
         const newlyUsed = [];
         DAYS.forEach(d => {
           const usedToday = new Set();
-          const des = pickForMeal('desayuno', usedToday);
-          const alm = pickForMeal('almuerzo', usedToday);
-          const cen = pickForMeal('cena', usedToday);
+          const dpOld = state.mealPlan[d.key] || {};
+          MEALS.forEach(m => {
+            const sk = `${d.key}:${m.key}`;
+            if (lockedMap[sk] && dpOld[m.key]) usedToday.add(dpOld[m.key]);
+          });
+          const getSlot = (mKey) => {
+            const sk = `${d.key}:${mKey}`;
+            if (lockedMap[sk] && dpOld[mKey]) return dpOld[mKey];
+            return pickForMeal(mKey, usedToday);
+          };
+          const des = getSlot('desayuno');
+          const alm = getSlot('almuerzo');
+          const cen = getSlot('cena');
           newPlan[d.key] = { desayuno: des, almuerzo: alm, cena: cen };
           [des, alm, cen].forEach(id => { if (id) newlyUsed.push(id); });
         });
@@ -1949,6 +2014,16 @@
             statusBadge.textContent = 'Borrador sin confirmar';
           }
         }
+        const lockedCount = Object.values(state.lockedSlots || {}).filter(Boolean).length;
+        const lockMetaEl = document.getElementById('plan-locked-badge');
+        if (lockMetaEl) {
+          if (lockedCount > 0) {
+            lockMetaEl.textContent = `${lockedCount} fijada${lockedCount === 1 ? '' : 's'}`;
+            lockMetaEl.classList.remove('hidden');
+          } else {
+            lockMetaEl.classList.add('hidden');
+          }
+        }
         const draftCount = (state.draftRecipes || []).length;
         if (draftBadge) {
           if (draftCount > 0 && !state.planConfirmed) {
@@ -2002,6 +2077,7 @@
         }
 
         state.draftRecipes = [];
+        state.lockedSlots = {};
         state.planConfirmed = true;
         state.planConfirmedAt = new Date().toISOString();
 
@@ -2016,8 +2092,12 @@
             if (r && Array.isArray(r.ingredients)) {
               const scale = ts / (r.servings || DEFAULT_SERVINGS);
               r.ingredients.forEach(ing => {
-                const qtyStr = ing.qty ? `${formatQty(Number(ing.qty) * scale)} ${ing.unit || ''}`.trim() : (ing.unit || '');
-                addOrMergeShoppingItem(ing.name, qtyStr, ing.aisle || 'Otros', `${d.label} · ${ts} porc.`);
+                if (typeof ing === 'string') {
+                  if (ing.trim()) addOrMergeShoppingItem(ing.trim(), '', 'Otros', `${d.label} · ${ts} porc.`);
+                } else if (ing && ing.name) {
+                  const qtyStr = ing.qty ? `${formatQty(Number(ing.qty) * scale)} ${ing.unit || ''}`.trim() : (ing.unit || '');
+                  addOrMergeShoppingItem(ing.name, qtyStr, ing.aisle || 'Otros', `${d.label} · ${ts} porc.`);
+                }
               });
             }
           });
@@ -2027,7 +2107,7 @@
         updateNavUI();
         renderPlannerView();
         const itemsCount = state.shoppingList.length;
-        showToast(`Plan confirmado (${rangeShort}): ${savedNewCount} receta${savedNewCount === 1 ? '' : 's'} guardada${savedNewCount === 1 ? '' : 's'} y ${itemsCount} productos en compras`, 'check-circle-2');
+        showToast('Plan confirmado', 'check-circle-2');
       }
 
       async function handleChefSubmit(promptText) {
@@ -2044,6 +2124,30 @@
         state.chefMessages.push({ role: 'ai', text: 'Pensando y cocinando ideas…' });
         renderChefPanel();
 
+        const lockedMap = state.lockedSlots || {};
+        const lockedSlotsPayload = [];
+        const lockedSnapshot = {};
+        DAYS.forEach(d => {
+          MEALS.forEach(m => {
+            const sk = `${d.key}:${m.key}`;
+            const curId = state.mealPlan[d.key] && state.mealPlan[d.key][m.key];
+            if (lockedMap[sk] && curId) {
+              const lr = getRecipeById(curId);
+              if (lr) {
+                lockedSnapshot[sk] = curId;
+                lockedSlotsPayload.push({
+                  day: d.key,
+                  meal: m.key,
+                  id: curId,
+                  title: lr.title,
+                  category: lr.category,
+                  tags: lr.tags || []
+                });
+              }
+            }
+          });
+        });
+
         const submitBtn = document.getElementById('chef-submit-btn');
         if (submitBtn) submitBtn.disabled = true;
 
@@ -2056,9 +2160,10 @@
               history: state.chefMessages.slice(0, -1).slice(-10),
               targetServings: getTargetServings(),
               startDate: state.planStartDate || getDefaultPlanStartDate(),
-              recipes: state.recipes,
+              recipes: [...state.recipes, ...(state.draftRecipes || []).filter(dr => Object.values(lockedSnapshot).includes(dr.id))],
               currentPlan: state.mealPlan,
-              usedRecipeIds: state.usedRecipeIds,
+              lockedSlots: lockedSlotsPayload,
+              usedRecipeIds: [...new Set([...Object.values(lockedSnapshot), ...state.usedRecipeIds])],
               discardedRecipeIds: state.discardedRecipeIds
             })
           });
@@ -2128,6 +2233,12 @@
               const dp = data.mealPlan[d.key] || {};
               normalizedPlan[d.key] = {};
               MEALS.forEach(m => {
+                const sk = `${d.key}:${m.key}`;
+                if (lockedSnapshot[sk]) {
+                  normalizedPlan[d.key][m.key] = lockedSnapshot[sk];
+                  newlyUsed.push(lockedSnapshot[sk]);
+                  return;
+                }
                 const rawId = dp[m.key] || null;
                 const finalId = rawId && idMap[rawId] ? idMap[rawId] : rawId;
                 normalizedPlan[d.key][m.key] = (finalId && getRecipeById(finalId)) ? finalId : null;
@@ -2219,9 +2330,10 @@
               <div class="space-y-2.5 flex-1">
                 ${MEALS.map(m => {
                   const r = getRecipeById(dayPlan[m.key]);
+                  const isLocked = Boolean(state.lockedSlots && state.lockedSlots[`${d.key}:${m.key}`]);
                   if (r) {
                     return `
-                      <div class="group relative bg-canvas/70 hover:bg-accentSoft/60 rounded-2xl p-2 transition-colors">
+                      <div class="group relative rounded-2xl p-2 transition-colors border ${isLocked ? 'bg-sageSoft/70 border-sage/50' : 'bg-canvas/70 hover:bg-accentSoft/60 border-transparent'}">
                         <div class="flex items-center justify-between text-[10px] font-semibold text-muted uppercase tracking-wide mb-1.5">
                           <span class="flex items-center gap-1"><i data-lucide="${m.icon}" class="w-3 h-3 text-accent"></i> ${m.label}</span>
                           <div class="flex items-center gap-1">
@@ -2237,7 +2349,10 @@
                             <p class="text-[10px] text-muted mt-0.5">${r.time} min · ${getTargetServings()} porc.${r._isDraft ? ' · <span class="text-amber-700 font-semibold">Nueva</span>' : ''}</p>
                           </div>
                         </button>
-                        <div class="mt-1.5 pt-1.5 border-t border-black/5 flex items-center justify-end">
+                        <div class="mt-1.5 pt-1.5 border-t border-black/5 flex items-center justify-between gap-1">
+                          <button type="button" data-lock-day="${d.key}" data-lock-meal="${m.key}" class="toggle-lock-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shadow-sm transition-colors ${isLocked ? 'bg-sage text-white' : 'bg-white text-muted hover:text-sage'}" title="${isLocked ? 'Soltar comida fijada' : 'Fijar para que el Chef no la cambie'}">
+                            <i data-lucide="${isLocked ? 'lock' : 'unlock'}" class="w-3 h-3"></i> ${isLocked ? 'Fijada' : 'Fijar'}
+                          </button>
                           <button type="button" data-var-day="${d.key}" data-var-meal="${m.key}" class="open-variants-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white hover:bg-accent hover:text-white text-[10px] font-semibold text-accent shadow-sm transition-colors">
                             <i data-lucide="repeat-2" class="w-3 h-3"></i> Variantes
                           </button>
@@ -2260,6 +2375,22 @@
         grid.querySelectorAll('.add-plan-slot-btn').forEach(btn => {
           btn.addEventListener('click', () => openMealPicker(btn.dataset.day, btn.dataset.meal));
         });
+        grid.querySelectorAll('.toggle-lock-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.lockedSlots = state.lockedSlots || {};
+            const sk = `${btn.dataset.lockDay}:${btn.dataset.lockMeal}`;
+            if (state.lockedSlots[sk]) {
+              delete state.lockedSlots[sk];
+              showToast('Comida destrabada');
+            } else {
+              state.lockedSlots[sk] = true;
+              showToast('Comida fijada: el Chef no la va a cambiar', 'lock');
+            }
+            saveState();
+            renderPlannerView();
+          });
+        });
         grid.querySelectorAll('.open-variants-btn').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -2270,6 +2401,7 @@
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             state.mealPlan[btn.dataset.day][btn.dataset.meal] = null;
+            if (state.lockedSlots) delete state.lockedSlots[`${btn.dataset.day}:${btn.dataset.meal}`];
             saveState();
             renderPlannerView();
           });
@@ -2526,9 +2658,25 @@
           else if (/\bcarrefour\b/i.test(low)) storeKey = 'carrefour';
           else if (/\bd[ií]a\b/i.test(low)) storeKey = 'dia';
           else if (/\bdisco\b/i.test(low)) storeKey = 'disco';
+          else if (/\bjumbo\b/i.test(low)) storeKey = 'jumbo';
+          else if (/\bvea\b/i.test(low)) storeKey = 'vea';
+          else if (/\bchango\s*m[aá]s\b|\bmasonline\b/i.test(low)) storeKey = 'changomas';
           else {
             const extra = (state.extraStores || []).find(es => low.includes(es.name.toLowerCase()));
             if (extra) storeKey = extra.key;
+          }
+          let matchedCustomStore = null;
+          if (!storeKey) {
+            const customMatches = (state.customStores || []).filter(cs => {
+              const nm = String(cs.name || '').trim();
+              if (!nm) return false;
+              const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              return new RegExp(`(?:^|[^a-záéíóúñ])${escaped}(?:$|[^a-záéíóúñ])`, 'i').test(line);
+            });
+            if (customMatches.length) {
+              matchedCustomStore = customMatches.sort((a, b) => b.name.length - a.name.length)[0];
+              storeKey = matchedCustomStore.id;
+            }
           }
           if (!storeKey) return;
 
@@ -2550,13 +2698,15 @@
           rules.push({
             id: uid('pr'),
             storeKey,
-            storeName: STORES.find(s => s.key === storeKey)?.name || storeKey,
+            storeName: matchedCustomStore ? `${matchedCustomStore.icon || '🏪'} ${matchedCustomStore.name}` : (STORES.find(s => s.key === storeKey)?.name || storeKey),
+            isCustomStore: Boolean(matchedCustomStore),
             dayKey: dayObj.key,
             dayLabel: dayObj.label,
             dayOrder: dayObj.order,
             pct,
             cap,
-            payment
+            payment,
+            raw: line
           });
         });
         return rules;
@@ -2637,170 +2787,379 @@
       }
 
       function renderPromoSchedule() {
-        const inputEl = document.getElementById('promo-input');
-        if (inputEl && !inputEl.value && state.promoText) inputEl.value = state.promoText;
+        renderActivePromoRulesList();
+      }
 
-        const wrap = document.getElementById('promo-results-wrap');
-        const grid = document.getElementById('promo-schedule-grid');
-        const badge = document.getElementById('promo-total-savings-badge');
-        const summary = document.getElementById('promo-summary-text');
+      const WEEK_ORDER = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
 
+      function getTodayDayKey() {
+        const jsDay = new Date().getDay(); // 0=Dom, 1=Lun ... 6=Sab
+        return ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'][jsDay];
+      }
+      function getNextDayKey(dk) {
+        const idx = WEEK_ORDER.indexOf(dk);
+        return WEEK_ORDER[(idx + 1) % 7];
+      }
+      function getItemAssignedDayKey(item) {
+        if (item.targetDayKey && WEEK_ORDER.includes(item.targetDayKey)) return item.targetDayKey;
+        const src = String(item.source || '').toLowerCase();
+        for (const d of DAY_NAMES_MAP) {
+          if (d.rx.test(src) || src.startsWith(d.key)) return d.key;
+        }
+        return getTodayDayKey();
+      }
+
+      let activeShopDayKey = getTodayDayKey();
+      let activeDayStoreFilter = []; // empty = Mejor opción (all active stores)
+
+      function doesItemMatchCustomStore(item, cs) {
+        if (!item || !cs) return false;
+        if (item.customStoreId === cs.id) return true;
+        const aisle = String(item.aisle || '').toLowerCase();
+        const name = String(item.name || '').toLowerCase();
+        const storeText = String(cs.name || '').toLowerCase();
+        const icon = cs.icon || '';
+        const isButcher = icon === '🥩' || /carnic|pescad|poller|res\b|carne/i.test(storeText);
+        const isProduce = icon === '🥦' || icon === '🥬' || /verdul|frut/i.test(storeText);
+        const isBakery = icon === '🥖' || /panad|confiter/i.test(storeText);
+        const isDiet = icon === '🌾' || /diet|natural|herbor/i.test(storeText);
+        const isDairy = icon === '🧀' || /fiambr|ques|l[aá]cte/i.test(storeText);
+
+        if (isButcher) {
+          return aisle.includes('carnicer') || /\b(carne|bife|asado|nalga|peceto|milanesa|pollo|cerdo|picada|lomo|vac[ií]o|bondiola|chorizo|morcilla|salm[oó]n|merluza|pescado|at[uú]n|hamburguesa|matambre|entra[nñ]a|costilla|cuadril|paleta|pechuga|pata muslo)\b/i.test(name);
+        }
+        if (isProduce) {
+          return aisle.includes('verduler') || /\b(tomate|cebolla|papa|zanahoria|lechuga|palta|lim[oó]n|banana|manzana|naranja|pepino|zapallo|calabaza|morr[oó]n|ajo|espinaca|r[uú]cula|br[oó]coli|frutilla|uva|pera|mandarina|albahaca|perejil)\b/i.test(name);
+        }
+        if (isBakery) {
+          return aisle.includes('panader') || /\b(pan|facturas?|medialunas?|tostadas?|baguette|ciabatta|prepizzas?|galleta)\b/i.test(name);
+        }
+        if (isDiet) {
+          return /\b(avena|granola|almendra|nuez|nueces|ch[ií]a|lino|semilla|miel|harina integral|quinoa|cusc[uú]s|mix frutos|fruto seco|lenteja|garbanzo)\b/i.test(name);
+        }
+        if (isDairy) {
+          return aisle.includes('l[aá]cte') || /\b(queso|muzzarella|crema|manteca|ricota|yogur|leche|fiambre|jam[oó]n|salame)\b/i.test(name);
+        }
+        return false;
+      }
+
+      function findMatchingPromoForItem(item, dayKey) {
         const rules = state.promoRules || [];
-        const pending = state.shoppingList.filter(i => !i.checked);
+        if (!rules.length) return null;
+        for (const r of rules) {
+          if (r.dayKey && r.dayKey !== 'any' && r.dayKey !== dayKey) continue;
+          const cs = (state.customStores || []).find(c => c.id === r.storeKey);
+          if (cs && doesItemMatchCustomStore(item, cs)) {
+            return { rule: r, customStore: cs };
+          }
+        }
+        return null;
+      }
 
-        if (!pending.length) {
-          wrap.classList.add('hidden');
-          badge.classList.add('hidden');
+      function findPreferredPromoDayForItem(item) {
+        const rules = state.promoRules || [];
+        for (const r of rules) {
+          if (!r.dayKey || r.dayKey === 'any' || !WEEK_ORDER.includes(r.dayKey)) continue;
+          const cs = (state.customStores || []).find(c => c.id === r.storeKey);
+          if (cs && doesItemMatchCustomStore(item, cs)) return r.dayKey;
+        }
+        return null;
+      }
+
+      function getBestStoreForItemFiltered(item, allowedKeys, dayKey) {
+        // Priority: custom-store promo on this day (when using "Mejor opción")
+        if (!allowedKeys.length && dayKey) {
+          const customPromo = findMatchingPromoForItem(item, dayKey);
+          if (customPromo) {
+            const basePrice = getCheapestStore(item).price || 0;
+            const pct = Number(customPromo.rule.pct || 0);
+            const discounted = basePrice > 0 && pct > 0 ? Math.round(basePrice * (1 - pct / 100)) : basePrice;
+            return {
+              key: customPromo.customStore.id,
+              store: { key: customPromo.customStore.id, name: `${customPromo.customStore.icon || '🏪'} ${customPromo.customStore.name}`, color: '#5E6B3C' },
+              price: discounted,
+              basePrice,
+              isCustom: true,
+              promoLabel: `${pct > 0 ? pct + '% OFF' : 'Promo'}${customPromo.rule.payment ? ' · ' + customPromo.rule.payment : ''}`
+            };
+          }
+        }
+
+        if (item.customStoreId && (!allowedKeys.length || allowedKeys.includes(item.customStoreId))) {
+          const cs = (state.customStores || []).find(c => c.id === item.customStoreId);
+          if (cs) {
+            const basePrice = getCheapestStore(item).price || 0;
+            return { key: cs.id, store: { key: cs.id, name: `${cs.icon || '🏪'} ${cs.name}`, color: '#5E6B3C' }, price: basePrice, isCustom: true, promoLabel: '' };
+          }
+        }
+
+        const all = getAllStores();
+        const pool = allowedKeys.length ? all.filter(s => allowedKeys.includes(s.key)) : all;
+        const finalPool = pool.length ? pool : all;
+        let best = { key: null, store: null, price: Infinity, isCustom: false, promoLabel: '' };
+
+        finalPool.forEach(s => {
+          const raw = getPriceForStore(item, s.key);
+          if (raw <= 0) return;
+          let eff = raw;
+          let pLabel = '';
+          if (dayKey) {
+            const stRule = (state.promoRules || []).find(r => r.storeKey === s.key && (!r.dayKey || r.dayKey === 'any' || r.dayKey === dayKey) && Number(r.pct) > 0);
+            if (stRule) {
+              eff = Math.round(raw * (1 - Number(stRule.pct) / 100));
+              pLabel = `${stRule.pct}% OFF${stRule.payment ? ' · ' + stRule.payment : ''}`;
+            }
+          }
+          if (eff < best.price) best = { key: s.key, store: s, price: eff, basePrice: raw, isCustom: false, promoLabel: pLabel };
+        });
+
+        // Always keep products without supermarket prices visible in Compra día por día
+        if (best.price === Infinity || !best.store) {
+          return { key: '__no_price__', store: { key: '__no_price__', name: 'Otros / Sin precio', color: '#75685E' }, price: 0, isCustom: true, promoLabel: '', noPrice: true };
+        }
+        return best;
+      }
+
+      function renderPromosView() {
+        renderActivePromoRulesList();
+        renderCustomStoresUI();
+      }
+
+      function renderDailyBuySection() {
+        const tabsEl = document.getElementById('shop-day-tabs');
+        const storeFiltersEl = document.getElementById('shop-day-store-filters');
+        const listEl = document.getElementById('daily-buy-list');
+        const subEl = document.getElementById('daily-buy-subtitle');
+        if (!tabsEl || !listEl) return;
+
+        const todayKey = getTodayDayKey();
+        const todayIdx = WEEK_ORDER.indexOf(todayKey);
+
+        const itemsForSelected = [];
+        const countByDay = {};
+        WEEK_ORDER.forEach(k => { countByDay[k] = 0; });
+
+        state.shoppingList.forEach(item => {
+          if (item.checked) return;
+          const promoDay = !item.targetDayKey ? findPreferredPromoDayForItem(item) : null;
+          const origKey = promoDay || getItemAssignedDayKey(item);
+          const origIdx = WEEK_ORDER.indexOf(origKey);
+          const isOverdue = origIdx < todayIdx;
+          const effectiveKey = isOverdue ? todayKey : origKey;
+          countByDay[effectiveKey] = (countByDay[effectiveKey] || 0) + 1;
+          if (effectiveKey === activeShopDayKey) {
+            itemsForSelected.push({ item, origKey, isOverdue, promoRouted: Boolean(promoDay) });
+          }
+        });
+
+        const dayShortLabels = { lun: 'Lun', mar: 'Mar', mie: 'Mié', jue: 'Jue', vie: 'Vie', sab: 'Sáb', dom: 'Dom' };
+        tabsEl.innerHTML = WEEK_ORDER.map(dk => {
+          const active = dk === activeShopDayKey;
+          const isToday = dk === todayKey;
+          const cnt = countByDay[dk] || 0;
+          return `<button type="button" data-shop-day="${dk}" class="shop-day-tab flex flex-col items-center justify-center py-2 px-1 rounded-2xl border text-xs transition-all ${active ? 'bg-accent text-white border-accent shadow-sm font-bold' : (isToday ? 'bg-accentSoft/60 text-accent border-accent/30 font-semibold' : 'bg-canvas/70 text-ink border-transparent hover:bg-canvas')}">
+            <span>${dayShortLabels[dk]}</span>
+            <span class="text-[10px] ${active ? 'text-white/90' : 'text-muted'}">${cnt > 0 ? cnt + ' prod.' : '—'}</span>
+          </button>`;
+        }).join('');
+
+        tabsEl.querySelectorAll('.shop-day-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeShopDayKey = btn.dataset.shopDay;
+            renderDailyBuySection();
+          });
+        });
+
+        if (storeFiltersEl) {
+          const allStores = getAllStores();
+          const customList = (state.customStores || []).map(cs => ({ key: cs.id, name: `${cs.icon || '🏪'} ${cs.name}`, color: '#5E6B3C' }));
+          const filterOptions = [...allStores, ...customList];
+          const isBest = activeDayStoreFilter.length === 0;
+          storeFiltersEl.innerHTML =
+            `<button type="button" data-dstore="BEST" class="day-store-pill px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${isBest ? 'bg-sage text-white border-sage' : 'bg-white text-muted border-black/10 hover:text-ink'}">Mejor opción</button>` +
+            filterOptions.map(s => {
+              const on = activeDayStoreFilter.includes(s.key);
+              return `<button type="button" data-dstore="${s.key}" class="day-store-pill px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all flex items-center gap-1 ${on ? 'bg-ink text-white border-ink' : 'bg-white text-ink border-black/10 hover:bg-canvas'}">
+                <span class="w-2 h-2 rounded-full" style="background:${s.color}"></span> ${escapeHtml(s.name)}
+              </button>`;
+            }).join('');
+
+          storeFiltersEl.querySelectorAll('.day-store-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const k = btn.dataset.dstore;
+              if (k === 'BEST') {
+                activeDayStoreFilter = [];
+              } else {
+                if (activeDayStoreFilter.includes(k)) {
+                  activeDayStoreFilter = activeDayStoreFilter.filter(x => x !== k);
+                } else {
+                  activeDayStoreFilter = [...activeDayStoreFilter, k];
+                }
+              }
+              renderDailyBuySection();
+            });
+          });
+        }
+
+        if (subEl) {
+          const fullLabel = (DAYS.find(d => d.key === activeShopDayKey) || { full: activeShopDayKey }).full;
+          const rolledCount = itemsForSelected.filter(x => x.isOverdue).length;
+          subEl.textContent = `${fullLabel}${activeShopDayKey === todayKey ? ' (hoy)' : ''}: ${itemsForSelected.length} producto${itemsForSelected.length === 1 ? '' : 's'} pendiente${itemsForSelected.length === 1 ? '' : 's'}` +
+            (rolledCount > 0 ? ` · ${rolledCount} arrastrado${rolledCount === 1 ? '' : 's'} de días anteriores.` : '.');
+        }
+
+        if (!itemsForSelected.length) {
+          listEl.innerHTML = `<div class="rounded-2xl bg-canvas/60 p-5 text-center text-xs text-muted">No tenés compras pendientes para este día.</div>`;
+          lucide.createIcons({ nodes: [listEl] });
           return;
         }
 
-        // Track remaining cashback cap per promo rule
-        const ruleUsedCap = {};
-        rules.forEach(r => { ruleUsedCap[r.id] = 0; });
-
-        // Organize pending items day-by-day using 3 steps:
-        // 1) Needed day from mealPlan + shelf-life window
-        // 2) Best store/day by net price (considering promos if any)
-        // 3) Group advanceable items into the best earlier day without wasting freshness
-        const dayBuckets = {}; // key = `${dayIndex}|${storeName}`
-
-        const enriched = pending.map(item => {
-          const need = findNeededDayOrder(item);
-          const shelf = getShelfLifeDays(item);
-          const earliestIdx = need.flexible ? 0 : Math.max(0, need.dayIndex - shelf);
-          return { item, need, shelf, earliestIdx };
-        }).sort((a, b) => getCheapestStore(b.item).price - getCheapestStore(a.item).price);
-
-        let totalFinal = 0;
-        let totalSavings = 0;
-
-        enriched.forEach(({ item, need, shelf, earliestIdx }) => {
-          const customStore = item.customStoreId ? (state.customStores || []).find(c => c.id === item.customStoreId) : null;
-          let chosenDayIdx = need.dayIndex;
-          let chosenStoreName = '';
-          let chosenStoreColor = 'text-ink';
-          let chosenPrice = 0;
-          let chosenDisc = 0;
-          let promoNote = '';
-
-          if (customStore) {
-            chosenDayIdx = shelf <= 1 ? need.dayIndex : earliestIdx;
-            chosenStoreName = `${customStore.icon} ${customStore.name}`;
-            chosenStoreColor = 'text-accent';
-            chosenPrice = getCheapestStore(item).price;
-          } else {
-            const prices = item.prices || estimatePricesForItem(item.name);
-            let bestNet = Infinity;
-            let bestRule = null;
-
-            // Check promos valid within [earliestIdx, need.dayIndex]
-            rules.forEach(r => {
-              const rIdx = r.dayOrder <= 7 ? r.dayOrder - 1 : need.dayIndex;
-              if (rIdx >= earliestIdx && rIdx <= need.dayIndex) {
-                const raw = Number(prices[r.storeKey] || 0);
-                if (!raw) return;
-                const potDisc = Math.round(raw * (r.pct / 100));
-                const room = Math.max(0, r.cap - (ruleUsedCap[r.id] || 0));
-                const disc = Math.min(potDisc, room);
-                const net = raw - disc;
-                if (net < bestNet) {
-                  bestNet = net;
-                  bestRule = { rule: r, rIdx, raw, disc, net };
-                }
-              }
-            });
-
-            if (bestRule) {
-              ruleUsedCap[bestRule.rule.id] += bestRule.disc;
-              chosenDayIdx = bestRule.rIdx;
-              const stMeta = STORES.find(s => s.key === bestRule.rule.storeKey) || STORES[0];
-              chosenStoreName = stMeta.name;
-              chosenStoreColor = stMeta.text;
-              chosenPrice = bestRule.raw;
-              chosenDisc = bestRule.disc;
-              promoNote = `${bestRule.rule.pct}% OFF · ${bestRule.rule.payment}`;
-            } else {
-              // No valid promo in window -> pick cheapest store and group on earliest safe day (or need day if super fresh)
-              const best = getCheapestStore(item);
-              chosenDayIdx = shelf >= 5 ? 0 : (shelf <= 1 ? need.dayIndex : earliestIdx);
-              chosenStoreName = best.store.name;
-              chosenStoreColor = best.store.text;
-              chosenPrice = best.price;
-            }
+        const byStore = new Map();
+        itemsForSelected.forEach(entry => {
+          const best = getBestStoreForItemFiltered(entry.item, activeDayStoreFilter, activeShopDayKey);
+          if (!byStore.has(best.key)) {
+            byStore.set(best.key, { store: best.store, total: 0, entries: [], noPrice: Boolean(best.noPrice) });
           }
-
-          totalFinal += (chosenPrice - chosenDisc);
-          totalSavings += chosenDisc;
-
-          const bKey = `${chosenDayIdx}|${chosenStoreName}`;
-          if (!dayBuckets[bKey]) {
-            dayBuckets[bKey] = {
-              dayIndex: chosenDayIdx,
-              dayLabel: DAYS[chosenDayIdx] ? DAYS[chosenDayIdx].full : 'Lunes',
-              storeName: chosenStoreName,
-              storeColor: chosenStoreColor,
-              promoNote,
-              items: [],
-              subtotal: 0,
-              discount: 0
-            };
-          }
-          if (promoNote && !dayBuckets[bKey].promoNote) dayBuckets[bKey].promoNote = promoNote;
-          dayBuckets[bKey].items.push({
-            item,
-            rawPrice: chosenPrice,
-            needLabel: need.dayLabel,
-            advanced: chosenDayIdx < need.dayIndex,
-            freshAlert: shelf <= 1
-          });
-          dayBuckets[bKey].subtotal += chosenPrice;
-          dayBuckets[bKey].discount += chosenDisc;
+          const grp = byStore.get(best.key);
+          grp.total += best.price || 0;
+          grp.entries.push({ ...entry, best });
         });
 
-        const sortedBuckets = Object.values(dayBuckets).sort((a, b) => a.dayIndex - b.dayIndex);
-        wrap.classList.remove('hidden');
-        if (totalSavings > 0) {
-          badge.classList.remove('hidden');
-          badge.textContent = `Ahorro promos: ${formatARS(totalSavings)}`;
-          summary.textContent = `Total estimado: ${formatARS(totalFinal)} · Reintegro: ${formatARS(totalSavings)}`;
-        } else {
-          badge.classList.add('hidden');
-          summary.textContent = `Organizado por frescura y mejor precio · Total est.: ${formatARS(totalFinal)}`;
-        }
-
-        grid.innerHTML = sortedBuckets.map(b => `
-          <div class="rounded-2xl border border-black/10 bg-canvas/45 p-3.5 flex flex-col gap-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-sage">${escapeHtml(b.dayLabel)}</span>
-                <h4 class="font-bold text-sm ${b.storeColor}">${escapeHtml(b.storeName)}</h4>
-                ${b.promoNote ? `<p class="text-[11px] text-muted">${escapeHtml(b.promoNote)}</p>` : `<p class="text-[11px] text-muted">Compra agrupada sin desperdicio</p>`}
-              </div>
-              ${b.discount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-sageSoft text-sage text-[11px] font-bold shrink-0">-${formatARS(b.discount)}</span>` : ''}
+        listEl.innerHTML = Array.from(byStore.values()).map(grp => `
+          <div class="rounded-2xl border border-black/5 bg-canvas/50 overflow-hidden">
+            <div class="px-3.5 py-2 bg-canvas flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-ink flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${grp.store.color || '#5E6B3C'}"></span>
+                ${escapeHtml(grp.store.name)}
+                <span class="text-[11px] font-medium text-muted">(${grp.entries.length})</span>
+              </span>
+              <span class="font-bold text-ink tabular-nums">${grp.total > 0 ? formatARS(grp.total) : 'Sin precio'}</span>
             </div>
-            <ul class="space-y-1.5 text-xs border-t border-black/5 pt-2">
-              ${b.items.map(entry => `
-                <li class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <span class="text-ink font-medium">${escapeHtml(entry.item.name)}</span>
-                    ${entry.item.qty ? `<span class="text-muted"> (${escapeHtml(entry.item.qty)})</span>` : ''}
-                    <div class="text-[10px] mt-0.5 ${entry.freshAlert ? 'text-accent font-semibold' : 'text-muted'}">
-                      ${entry.freshAlert ? 'Fresco: comprar cerca del día de uso' : (entry.advanced ? `Adelantado · se usa el ${entry.needLabel}` : `Se usa el ${entry.needLabel}`)}
+            <div class="divide-y divide-black/5 bg-white">
+              ${grp.entries.map(({ item, origKey, isOverdue, best }) => `
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+                  <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
+                    <input type="checkbox" data-daily-check="${item.id}" class="daily-buy-check mt-0.5 w-4 h-4 rounded accent-sage shrink-0" />
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-ink leading-snug">${escapeHtml(item.name)}${item.qty ? ` <span class="text-xs font-normal text-muted">· ${escapeHtml(item.qty)}</span>` : ''}</p>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        ${isOverdue ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Pendiente del ${dayShortLabels[origKey]}</span>` : ''}
+                        ${best.promoLabel ? `<span class="px-1.5 py-0.5 rounded-full bg-sageSoft text-sage text-[10px] font-bold">${escapeHtml(best.promoLabel)}</span>` : ''}
+                        <span class="text-[11px] font-semibold ${best.price > 0 ? 'text-sage' : 'text-muted'} tabular-nums">${best.price > 0 ? formatARS(best.price) : 'Sin precio'}</span>
+                      </div>
                     </div>
-                  </div>
-                  <span class="tabular-nums font-medium text-muted shrink-0">${formatARS(entry.rawPrice)}</span>
-                </li>
+                  </label>
+                  <button type="button" data-move-item="${item.id}" class="move-item-tomorrow-btn shrink-0 px-2 py-1 rounded-full bg-canvas hover:bg-accentSoft hover:text-accent text-[10px] font-semibold text-muted transition-colors" title="Pasar a mañana">
+                    → ${dayShortLabels[getNextDayKey(activeShopDayKey)]}
+                  </button>
+                </div>
               `).join('')}
-            </ul>
-            <div class="pt-2 border-t border-black/5 flex items-center justify-between text-xs">
-              <span class="text-muted">Subtotal ${formatARS(b.subtotal)}</span>
-              <span class="font-bold text-ink">Pagás ${formatARS(b.subtotal - b.discount)}</span>
             </div>
           </div>
         `).join('');
+
+        listEl.querySelectorAll('.daily-buy-check').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const it = state.shoppingList.find(x => x.id === cb.dataset.dailyCheck);
+            if (it) {
+              it.checked = cb.checked;
+              saveState();
+              updateNavUI();
+              renderShoppingView();
+            }
+          });
+        });
+        listEl.querySelectorAll('.move-item-tomorrow-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const it = state.shoppingList.find(x => x.id === btn.dataset.moveItem);
+            if (it) {
+              const nextDk = getNextDayKey(activeShopDayKey);
+              it.targetDayKey = nextDk;
+              saveState();
+              renderShoppingView();
+              showToast(`“${it.name}” pasado al ${dayShortLabels[nextDk]}`, 'arrow-right-circle');
+            }
+          });
+        });
+
+        lucide.createIcons({ nodes: [listEl] });
+      }
+
+      function renderActivePromoRulesList() {
+        const wrap = document.getElementById('promo-active-rules-wrap');
+        const list = document.getElementById('promo-active-rules-list');
+        const badge = document.getElementById('promo-total-savings-badge');
+        if (!wrap || !list) return;
+        wrap.classList.remove('hidden');
+        const rules = state.promoRules || [];
+        if (badge) {
+          if (rules.length) {
+            badge.textContent = `${rules.length} ${rules.length === 1 ? 'activa' : 'activas'}`;
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+        if (!rules.length) {
+          list.innerHTML = `<p class="text-xs text-muted bg-canvas/60 rounded-2xl px-3.5 py-3">Todavía no cargaste promociones. Pegá una arriba y tocá <strong>Ingresar promo</strong>.</p>`;
+          return;
+        }
+
+        // Estimate cashback used per rule from items already checked in matching store
+        list.innerHTML = rules.map((rule, idx) => {
+          const pct = Number(rule.pct || 0);
+          const cap = Number(rule.cap || 0);
+          const hasCap = cap > 0 && cap < 900000;
+          const storeKey = rule.storeKey || '';
+          let matchedSpend = 0;
+          state.shoppingList.forEach(it => {
+            if (!it.checked) return;
+            const best = getCheapestStore(it);
+            if (!storeKey || best.key === storeKey || (best.store && best.store.key === storeKey)) matchedSpend += best.price || 0;
+          });
+          const usedCashback = Math.round(matchedSpend * (pct / 100));
+          const progressPct = hasCap ? Math.min(100, Math.round((usedCashback / cap) * 100)) : 0;
+          const capLine = hasCap
+            ? `<div class="mt-2 space-y-1">
+                 <div class="flex items-center justify-between text-[11px] text-muted tabular-nums">
+                   <span>Tope usado: <strong class="text-ink">${formatARS(Math.min(usedCashback, cap))}</strong> / ${formatARS(cap)}</span>
+                   <span class="font-bold ${progressPct >= 95 ? 'text-accent' : 'text-sage'}">${progressPct}%</span>
+                 </div>
+                 <div class="w-full h-1.5 bg-black/5 rounded-full overflow-hidden">
+                   <div class="h-full rounded-full ${progressPct >= 95 ? 'bg-accent' : 'bg-sage'}" style="width:${progressPct}%"></div>
+                 </div>
+               </div>`
+            : '';
+
+          return `<div class="rounded-2xl bg-canvas/70 p-3 border border-black/5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-ink">${escapeHtml(rule.storeName || rule.storeKey || 'Súper')} · <span class="text-accent">${pct}%</span>${rule.dayLabel ? ` · ${escapeHtml(rule.dayLabel)}` : ''}</p>
+                <p class="text-[11px] text-muted truncate">${escapeHtml(rule.payment || rule.raw || '')}</p>
+              </div>
+              <button type="button" data-del-promo-idx="${idx}" class="del-promo-rule-btn w-6 h-6 rounded-full hover:bg-red-50 text-muted hover:text-red-600 flex items-center justify-center shrink-0" title="Eliminar promo">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            ${capLine}
+          </div>`;
+        }).join('');
+
+        list.querySelectorAll('.del-promo-rule-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.delPromoIdx);
+            state.promoRules.splice(idx, 1);
+            saveState();
+            renderShoppingView();
+            showToast('Promoción eliminada');
+          });
+        });
+        lucide.createIcons({ nodes: [list] });
       }
 
       function renderShoppingView() {
+        renderDailyBuySection();
+        renderActivePromoRulesList();
         const totalItems = state.shoppingList.length;
         const doneItems = state.shoppingList.filter(i => i.checked).length;
         const pendingItems = state.shoppingList.filter(i => !i.checked);
@@ -4492,8 +4851,20 @@
         document.getElementById('close-picker-btn').addEventListener('click', () => document.getElementById('meal-picker-modal').classList.add('hidden'));
         document.getElementById('picker-search').addEventListener('input', (e) => renderMealPickerList(e.target.value));
         document.getElementById('clear-planner-btn').addEventListener('click', () => {
-          DAYS.forEach(d => { state.mealPlan[d.key] = { desayuno: null, almuerzo: null, cena: null }; });
-          saveState(); renderPlannerView(); showToast('Plan semanal vaciado');
+          let kept = 0;
+          DAYS.forEach(d => {
+            MEALS.forEach(m => {
+              const sk = `${d.key}:${m.key}`;
+              if (state.lockedSlots && state.lockedSlots[sk] && state.mealPlan[d.key]?.[m.key]) {
+                kept++;
+              } else {
+                if (!state.mealPlan[d.key]) state.mealPlan[d.key] = {};
+                state.mealPlan[d.key][m.key] = null;
+              }
+            });
+          });
+          saveState(); renderPlannerView();
+          showToast(kept > 0 ? `Semana vaciada (se mantuvieron ${kept} comida${kept === 1 ? '' : 's'} fijada${kept === 1 ? '' : 's'})` : 'Plan semanal vaciado');
         });
 
         // Quick plan
@@ -4555,23 +4926,43 @@
           document.getElementById('new-store-name').value = '';
           document.getElementById('add-store-form').classList.add('hidden');
           saveState();
+          renderPromosView();
           renderShoppingView();
           showToast('Local agregado');
         });
 
         document.getElementById('promo-sample-btn').addEventListener('click', () => {
-          document.getElementById('promo-input').value =
+          const sampleText =
             'Lunes 25% en Coto con Galicia tope $15.000\n' +
             'Miércoles 20% en Carrefour con Mercado Pago tope $10.000\n' +
             'Jueves 15% en Día con Cuenta DNI tope $8.000\n' +
             'Viernes 30% en Disco con Santander tope $18.000';
+          const parsed = parsePromoText(sampleText);
+          if (!Array.isArray(state.promoRules)) state.promoRules = [];
+          let added = 0;
+          parsed.forEach(nr => {
+            const exists = state.promoRules.some(er =>
+              er.storeKey === nr.storeKey &&
+              er.dayKey === nr.dayKey &&
+              Number(er.pct) === Number(nr.pct) &&
+              (er.payment || '').toLowerCase() === (nr.payment || '').toLowerCase()
+            );
+            if (!exists) {
+              state.promoRules.push(nr);
+              added++;
+            }
+          });
+          document.getElementById('promo-input').value = '';
+          saveState();
+          renderShoppingView();
+          showToast(added > 0 ? `${added} promos de ejemplo cargadas` : 'Las promos de ejemplo ya están cargadas', 'badge-percent');
         });
         document.getElementById('promo-clear-btn').addEventListener('click', () => {
           state.promoText = '';
           state.promoRules = [];
           document.getElementById('promo-input').value = '';
           saveState();
-          renderPromoSchedule();
+          renderShoppingView();
           showToast('Promociones limpiadas');
         });
         document.getElementById('promo-form').addEventListener('submit', (e) => {
@@ -4579,15 +4970,28 @@
           const txt = document.getElementById('promo-input').value.trim();
           const parsed = parsePromoText(txt);
           if (!parsed.length) {
-            showToast('Incluí al menos un súper (Día, Carrefour, Coto o Disco)', 'alert-circle');
+            showToast('Incluí un súper (Coto, Carrefour, Día, Disco, Jumbo, Vea o ChangoMás)', 'alert-circle');
             return;
           }
-          state.promoText = txt;
-          state.promoRules = parsed;
+          if (!Array.isArray(state.promoRules)) state.promoRules = [];
+          let added = 0;
+          parsed.forEach(nr => {
+            const exists = state.promoRules.some(er =>
+              er.storeKey === nr.storeKey &&
+              er.dayKey === nr.dayKey &&
+              Number(er.pct) === Number(nr.pct) &&
+              (er.payment || '').toLowerCase() === (nr.payment || '').toLowerCase()
+            );
+            if (!exists) {
+              state.promoRules.push(nr);
+              added++;
+            }
+          });
+          state.promoText = '';
+          document.getElementById('promo-input').value = '';
           saveState();
-          renderPromoSchedule();
-          lucide.createIcons();
-          showToast(`Organizado con ${parsed.length} promociones`, 'sparkles');
+          renderShoppingView();
+          showToast(added === 1 ? 'Promoción agregada' : `${added} promociones agregadas`, 'badge-percent');
         });
 
         document.getElementById('add-shopping-form').addEventListener('submit', (e) => {
@@ -4628,6 +5032,26 @@
           copyText(lines.join('\n'));
         });
         document.getElementById('toggle-deleted-btn').addEventListener('click', () => { deletedExpanded = !deletedExpanded; renderShoppingView(); });
+        const moveDayBtn = document.getElementById('move-day-pending-btn');
+        if (moveDayBtn) {
+          moveDayBtn.addEventListener('click', () => {
+            const todayIdx = WEEK_ORDER.indexOf(getTodayDayKey());
+            const nextDk = getNextDayKey(activeShopDayKey);
+            let moved = 0;
+            state.shoppingList.forEach(it => {
+              if (it.checked) return;
+              const origKey = getItemAssignedDayKey(it);
+              const effKey = WEEK_ORDER.indexOf(origKey) < todayIdx ? getTodayDayKey() : origKey;
+              if (effKey === activeShopDayKey) {
+                it.targetDayKey = nextDk;
+                moved++;
+              }
+            });
+            saveState();
+            renderShoppingView();
+            showToast(moved > 0 ? `${moved} producto${moved === 1 ? '' : 's'} pasado${moved === 1 ? '' : 's'} a mañana` : 'No había pendientes para pasar', 'arrow-right-circle');
+          });
+        }
         bindSearchEvents();
 
         // Cook mode
